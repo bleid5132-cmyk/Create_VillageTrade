@@ -1,0 +1,7 @@
+{
+  "profession": "minecraft:mason",
+  "goods": [
+    { "item": "minecraft:clay_ball", "base_amount": 16, "emerald_per_item": 0.1 },
+    { "item": "minecraft:stone",     "base_amount": 32, "emerald_per_item": 0.05 }
+  ]
+}

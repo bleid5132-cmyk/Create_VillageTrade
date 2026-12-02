@@ -1,7 +1,9 @@
 package com.createvillagetrade;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.createvillagetrade.data.TradeNeed;
 import com.createvillagetrade.data.VillageData;
 import com.createvillagetrade.data.VillageDataManager;
 import com.createvillagetrade.data.VillageWorldData;
@@ -31,7 +33,21 @@ public class VillageCommand {
                 .requires(source -> source.hasPermission(2))
                 .then(Commands.literal("status").executes(VillageCommand::status))
                 .then(Commands.literal("scan").executes(VillageCommand::scan))
+                .then(Commands.literal("needs").executes(VillageCommand::needs))
+                .then(Commands.literal("deliver")
+                    .then(Commands.argument("amount", IntegerArgumentType.integer(1))
+                        .executes(VillageCommand::deliver)))
         );
+    }
+
+    private static VillageData findNearestVillage(ServerLevel level, BlockPos pos) {
+        VillageData best = null;
+        double bestDist = 128 * 128;
+        for (VillageData v : VillageWorldData.get(level).getVillages().values()) {
+            double d = v.getBellPos().distSqr(pos);
+            if (d <= bestDist) { bestDist = d; best = v; }
+        }
+        return best;
     }
 
     private static int status(CommandContext<CommandSourceStack> ctx) {
@@ -100,6 +116,50 @@ public class VillageCommand {
         for (Map.Entry<String, Integer> e : jobBlocks.entrySet()) {
             ctx.getSource().sendSuccess(() -> Component.literal("  job block " + e.getKey() + " x" + e.getValue()), false);
         }
+        return 1;
+    }
+
+    private static int needs(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel level = ctx.getSource().getLevel();
+        BlockPos playerPos = BlockPos.containing(ctx.getSource().getPosition());
+        VillageData v = findNearestVillage(level, playerPos);
+        if (v == null) {
+            ctx.getSource().sendSuccess(() -> Component.literal("Деревня не найдена — сначала /villagetrade scan"), false);
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal("=== Потребности деревни ==="), false);
+        if (v.getNeeds().isEmpty()) {
+            ctx.getSource().sendSuccess(() -> Component.literal("(нет — подожди 10 сек. обновления)"), false);
+        }
+        int idx = 0;
+        for (TradeNeed n : v.getNeeds()) {
+            int i = idx++;
+            int pct = (int) Math.round(n.getFillRatio() * 100);
+            String price = String.format("%.3f", n.getCurrentPricePerItem());
+            ctx.getSource().sendSuccess(() -> Component.literal(
+                i + ") " + n.itemId + "  " + n.filledAmount + "/" + n.targetAmount + " (" + pct + "%)  цена " + price + " изум./шт"), false);
+        }
+        return 1;
+    }
+
+    private static int deliver(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel level = ctx.getSource().getLevel();
+        BlockPos playerPos = BlockPos.containing(ctx.getSource().getPosition());
+        VillageData v = findNearestVillage(level, playerPos);
+        if (v == null) {
+            ctx.getSource().sendSuccess(() -> Component.literal("Деревня не найдена — сначала /villagetrade scan"), false);
+            return 0;
+        }
+        if (v.getNeeds().isEmpty()) {
+            ctx.getSource().sendSuccess(() -> Component.literal("Нет активных потребностей"), false);
+            return 0;
+        }
+        int amount = IntegerArgumentType.getInteger(ctx, "amount");
+        TradeNeed need = v.getNeeds().get(0);
+        int payout = VillageDataManager.deliver(level, v, need, amount);
+        String frac = String.format("%.2f", need.fractionalEmeralds);
+        ctx.getSource().sendSuccess(() -> Component.literal(
+            "Доставлено " + amount + " " + need.itemId + " → +" + payout + " изумрудов. Заполнено " + need.filledAmount + "/" + need.targetAmount + ", дробный остаток " + frac), false);
         return 1;
     }
 }

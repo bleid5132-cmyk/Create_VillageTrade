@@ -1,0 +1,7 @@
+{
+  "profession": "minecraft:weaponsmith",
+  "goods": [
+    { "item": "minecraft:coal",       "base_amount": 24, "emerald_per_item": 0.06 },
+    { "item": "minecraft:iron_ingot", "base_amount": 8,  "emerald_per_item": 0.2 }
+  ]
+}

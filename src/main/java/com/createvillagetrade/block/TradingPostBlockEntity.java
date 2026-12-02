@@ -102,7 +102,12 @@ public class TradingPostBlockEntity extends BlockEntity {
             if (taken <= 0) continue;
 
             int payout = VillageDataManager.deliver(level, v, need, taken);
-            inventory.extractItem(slot, taken, false);
+
+            // списываем ровно 'taken' предметов
+            ItemStack remaining = stack.copy();
+            remaining.shrink(taken);
+            inventory.setStackInSlot(slot, remaining.isEmpty() ? ItemStack.EMPTY : remaining);
+
             if (payout > 0) addEmeralds(payout);
 
             if (v.emeraldsPaidToday >= Config.DAILY_EMERALD_LIMIT.get()) break;

@@ -3,7 +3,9 @@ package com.createvillagetrade;
 import com.createvillagetrade.data.GoodsReloadListener;
 import com.createvillagetrade.data.VillageDataManager;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 
@@ -13,7 +15,9 @@ public class VillageTrade {
 
     private static GoodsReloadListener goods;
 
-    public VillageTrade(IEventBus modEventBus) {
+    public VillageTrade(IEventBus modEventBus, ModContainer modContainer) {
+        modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+
         goods = new GoodsReloadListener();
 
         NeoForge.EVENT_BUS.addListener(this::onAddReloadListeners);

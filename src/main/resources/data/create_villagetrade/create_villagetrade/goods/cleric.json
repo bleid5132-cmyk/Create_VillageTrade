@@ -1,0 +1,7 @@
+{
+  "profession": "minecraft:cleric",
+  "goods": [
+    { "item": "minecraft:rotten_flesh", "base_amount": 32, "emerald_per_item": 0.04 },
+    { "item": "minecraft:gold_ingot",   "base_amount": 4,  "emerald_per_item": 0.3 }
+  ]
+}

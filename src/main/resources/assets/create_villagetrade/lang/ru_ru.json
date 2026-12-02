@@ -1,3 +1,4 @@
 {
-  "block.create_villagetrade.trading_post": "Торговый пост"
+  "block.create_villagetrade.trading_post": "Торговый пост",
+  "item.create_villagetrade.registry": "Торговый реестр"
 }

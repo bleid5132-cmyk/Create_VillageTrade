@@ -1,0 +1,10 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="create_villagetrade"
+version="0.1.0"
+displayName="Create: Village Trade"
+authors="you"
+description='''Аддон к Create: торговля с деревнями жителей.'''

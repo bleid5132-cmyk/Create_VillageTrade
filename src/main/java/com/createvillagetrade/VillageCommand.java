@@ -3,6 +3,7 @@ package com.createvillagetrade;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.createvillagetrade.block.TradingPostBlockEntity;
 import com.createvillagetrade.data.TradeNeed;
 import com.createvillagetrade.data.VillageData;
 import com.createvillagetrade.data.VillageDataManager;
@@ -34,6 +35,7 @@ public class VillageCommand {
                 .then(Commands.literal("status").executes(VillageCommand::status))
                 .then(Commands.literal("scan").executes(VillageCommand::scan))
                 .then(Commands.literal("needs").executes(VillageCommand::needs))
+                .then(Commands.literal("post").executes(VillageCommand::post))
                 .then(Commands.literal("deliver")
                     .then(Commands.argument("amount", IntegerArgumentType.integer(1))
                         .executes(VillageCommand::deliver)))
@@ -79,9 +81,7 @@ public class VillageCommand {
         if (!villagers.isEmpty()) {
             double sx = 0, sy = 0, sz = 0;
             for (Villager v : villagers) {
-                sx += v.getX();
-                sy += v.getY();
-                sz += v.getZ();
+                sx += v.getX(); sy += v.getY(); sz += v.getZ();
             }
             BlockPos center = BlockPos.containing(sx / villagers.size(), sy / villagers.size(), sz / villagers.size());
             VillageDataManager.registerVillage(level, center);
@@ -98,7 +98,6 @@ public class VillageCommand {
             total++;
             VillagerProfession prof = villager.getVillagerData().getProfession();
             professions.merge(String.valueOf(BuiltInRegistries.VILLAGER_PROFESSION.getKey(prof)), 1, Integer::sum);
-
             Optional<GlobalPos> jobSite = villager.getBrain().getMemory(MemoryModuleType.JOB_SITE);
             if (jobSite.isPresent() && jobSite.get().dimension().equals(level.dimension())) {
                 withJob++;
@@ -106,7 +105,6 @@ public class VillageCommand {
                 jobBlocks.merge(blockId, 1, Integer::sum);
             }
         }
-
         final int ft = total;
         final int fj = withJob;
         ctx.getSource().sendSuccess(() -> Component.literal("Villagers total=" + ft + ", with job=" + fj), false);
@@ -127,7 +125,7 @@ public class VillageCommand {
             ctx.getSource().sendSuccess(() -> Component.literal("Деревня не найдена — сначала /villagetrade scan"), false);
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal("=== Потребности деревни ==="), false);
+        ctx.getSource().sendSuccess(() -> Component.literal("=== Потребности деревни " + v.getBellPos().toShortString() + " ==="), false);
         if (v.getNeeds().isEmpty()) {
             ctx.getSource().sendSuccess(() -> Component.literal("(нет — подожди 10 сек. обновления)"), false);
         }
@@ -138,6 +136,45 @@ public class VillageCommand {
             String price = String.format("%.3f", n.getCurrentPricePerItem());
             ctx.getSource().sendSuccess(() -> Component.literal(
                 i + ") " + n.itemId + "  " + n.filledAmount + "/" + n.targetAmount + " (" + pct + "%)  цена " + price + " изум./шт"), false);
+        }
+        return 1;
+    }
+
+    private static int post(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel level = ctx.getSource().getLevel();
+        BlockPos o = BlockPos.containing(ctx.getSource().getPosition());
+        TradingPostBlockEntity nearest = null;
+        double bestD = 64 * 64;
+        for (int dx = -16; dx <= 16; dx++) {
+            for (int dy = -8; dy <= 8; dy++) {
+                for (int dz = -16; dz <= 16; dz++) {
+                    BlockPos p = o.offset(dx, dy, dz);
+                    if (level.getBlockEntity(p) instanceof TradingPostBlockEntity be) {
+                        double d = p.distSqr(o);
+                        if (d < bestD) { bestD = d; nearest = be; }
+                    }
+                }
+            }
+        }
+        if (nearest == null) {
+            ctx.getSource().sendSuccess(() -> Component.literal("Торговый пост рядом не найден — встань рядом с ним"), false);
+            return 0;
+        }
+        TradingPostBlockEntity postBe = nearest;
+        VillageData v = nearest.findVillage(level);
+        BlockPos pp = nearest.getBlockPos();
+        ctx.getSource().sendSuccess(() -> Component.literal("=== Торговый пост " + pp.toShortString() + " ==="), false);
+        if (v == null) {
+            ctx.getSource().sendSuccess(() -> Component.literal("НЕ привязан к деревне (нет деревни в радиусе 96)"), false);
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal("Привязан к деревне: " + v.getBellPos().toShortString()), false);
+        int idx = 0;
+        for (TradeNeed n : v.getNeeds()) {
+            int i = idx++;
+            int pct = (int) Math.round(n.getFillRatio() * 100);
+            ctx.getSource().sendSuccess(() -> Component.literal(
+                "  " + i + ") " + n.itemId + "  " + n.filledAmount + "/" + n.targetAmount + " (" + pct + "%)"), false);
         }
         return 1;
     }

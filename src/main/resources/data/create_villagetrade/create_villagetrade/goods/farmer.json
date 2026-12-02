@@ -1,0 +1,9 @@
+{
+  "profession": "minecraft:farmer",
+  "goods": [
+    { "item": "minecraft:wheat",    "base_amount": 32, "emerald_per_item": 0.0625 },
+    { "item": "minecraft:carrot",   "base_amount": 32, "emerald_per_item": 0.0625 },
+    { "item": "minecraft:potato",   "base_amount": 32, "emerald_per_item": 0.0625 },
+    { "item": "minecraft:beetroot", "base_amount": 32, "emerald_per_item": 0.0625 }
+  ]
+}

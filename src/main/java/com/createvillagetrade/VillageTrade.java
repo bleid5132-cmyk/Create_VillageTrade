@@ -22,6 +22,7 @@ public class VillageTrade {
 
         ModContent.register(modEventBus);
         modEventBus.addListener(ModContent::registerCapabilities);
+        modEventBus.addListener(ModContent::onBuildCreativeTabs);
 
         NeoForge.EVENT_BUS.addListener(this::onAddReloadListeners);
         NeoForge.EVENT_BUS.addListener(VillageDataManager::onServerTick);

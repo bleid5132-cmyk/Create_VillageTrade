@@ -3,6 +3,7 @@ package com.createvillagetrade;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.createvillagetrade.block.TradingPostBlock;
 import com.createvillagetrade.block.TradingPostBlockEntity;
 import com.createvillagetrade.data.TradeNeed;
 import com.createvillagetrade.data.VillageData;
@@ -18,6 +19,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
@@ -143,27 +145,31 @@ public class VillageCommand {
     private static int post(CommandContext<CommandSourceStack> ctx) {
         ServerLevel level = ctx.getSource().getLevel();
         BlockPos o = BlockPos.containing(ctx.getSource().getPosition());
-        TradingPostBlockEntity nearest = null;
+        BlockPos foundBlock = null;
         double bestD = 64 * 64;
-        for (int dx = -16; dx <= 16; dx++) {
-            for (int dy = -8; dy <= 8; dy++) {
-                for (int dz = -16; dz <= 16; dz++) {
-                    BlockPos p = o.offset(dx, dy, dz);
-                    if (level.getBlockEntity(p) instanceof TradingPostBlockEntity be) {
-                        double d = p.distSqr(o);
-                        if (d < bestD) { bestD = d; nearest = be; }
-                    }
-                }
+        for (BlockPos p : BlockPos.betweenClosed(o.offset(-16, -8, -16), o.offset(16, 8, 16))) {
+            if (level.getBlockState(p).getBlock() instanceof TradingPostBlock) {
+                double d = p.distSqr(o);
+                if (d < bestD) { bestD = d; foundBlock = p.immutable(); }
             }
         }
-        if (nearest == null) {
-            ctx.getSource().sendSuccess(() -> Component.literal("Торговый пост рядом не найден — встань рядом с ним"), false);
+        if (foundBlock == null) {
+            ctx.getSource().sendSuccess(() -> Component.literal("Блок «Торговый пост» рядом не найден (радиус 16)"), false);
             return 0;
         }
-        TradingPostBlockEntity postBe = nearest;
-        VillageData v = nearest.findVillage(level);
-        BlockPos pp = nearest.getBlockPos();
-        ctx.getSource().sendSuccess(() -> Component.literal("=== Торговый пост " + pp.toShortString() + " ==="), false);
+        BlockPos bp = foundBlock;
+        ctx.getSource().sendSuccess(() -> Component.literal("=== Торговый пост " + bp.toShortString() + " ==="), false);
+        BlockEntity be = level.getBlockEntity(bp);
+        if (be == null) {
+            ctx.getSource().sendSuccess(() -> Component.literal("BlockEntity = NULL (нет block entity — баг регистрации или пост старой версии)"), false);
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal("BlockEntity = " + be.getClass().getSimpleName()), false);
+        if (!(be instanceof TradingPostBlockEntity tbe)) {
+            ctx.getSource().sendSuccess(() -> Component.literal("BE чужого типа!"), false);
+            return 0;
+        }
+        VillageData v = tbe.findVillage(level);
         if (v == null) {
             ctx.getSource().sendSuccess(() -> Component.literal("НЕ привязан к деревне (нет деревни в радиусе 96)"), false);
             return 0;

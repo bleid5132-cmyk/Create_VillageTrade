@@ -1,8 +1,12 @@
 package com.createvillagetrade.data;
 
+import com.createvillagetrade.Config;
+import com.createvillagetrade.VillageTrade;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
@@ -11,8 +15,11 @@ import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -33,6 +40,7 @@ public class VillageDataManager {
     public static void updateVillages(ServerLevel level) {
         VillageWorldData data = VillageWorldData.get(level);
         boolean changed = false;
+        long day = level.getDayTime() / 24000L;
 
         for (Iterator<Map.Entry<BlockPos, VillageData>> it = data.getVillages().entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<BlockPos, VillageData> e = it.next();
@@ -49,20 +57,102 @@ public class VillageDataManager {
                 v.updateCounts(counts);
                 changed = true;
             }
+
+            if (v.lastDay != day) {
+                if (v.lastDay >= 0) {
+                    double pct = Config.DAILY_CONSUMPTION_PERCENT.get();
+                    for (TradeNeed n : v.getNeeds()) {
+                        int consume = (int) Math.round(n.targetAmount * pct);
+                        n.filledAmount = Math.max(0, n.filledAmount - consume);
+                    }
+                }
+                v.lastDay = day;
+                v.emeraldDay = -1;
+                changed = true;
+            }
+
+            refreshNeeds(v);
+            changed = true;
         }
 
         if (changed) data.setDirty();
     }
 
+    private static int needCount(int present) {
+        int n;
+        if (present <= 2) n = 1;
+        else if (present <= 5) n = 2;
+        else n = 3;
+        return Math.min(n, 4);
+    }
+
+    private static void refreshNeeds(VillageData v) {
+        Map<VillagerProfession, Integer> counts = v.getProfessionCounts();
+        int present = 0;
+        for (int c : counts.values()) if (c > 0) present++;
+        int targetNeeds = needCount(present);
+
+        List<VillagerProfession> profs = new ArrayList<>();
+        for (Map.Entry<VillagerProfession, Integer> e : counts.entrySet()) {
+            if (e.getValue() > 0) profs.add(e.getKey());
+        }
+        profs.sort(Comparator.comparing((VillagerProfession p) -> String.valueOf(BuiltInRegistries.VILLAGER_PROFESSION.getKey(p))));
+
+        List<TradeNeed> selected = new ArrayList<>();
+        for (VillagerProfession prof : profs) {
+            if (selected.size() >= targetNeeds) break;
+            List<TradeGood> goods = VillageTrade.goods().getGoods(prof);
+            if (goods.isEmpty()) continue;
+            TradeGood good = goods.get(0);
+            ResourceLocation profId = BuiltInRegistries.VILLAGER_PROFESSION.getKey(prof);
+            ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(good.item());
+            if (profId == null || itemId == null) continue;
+            int villagers = counts.getOrDefault(prof, 0);
+            int target = good.baseAmount() * Math.max(1, villagers);
+            TradeNeed existing = v.findNeed(profId, itemId);
+            if (existing != null) {
+                existing.targetAmount = target;
+                selected.add(existing);
+            } else {
+                selected.add(new TradeNeed(profId, itemId, good.baseAmount(), good.emeraldPerItem(), target));
+            }
+        }
+        v.setNeeds(selected);
+    }
+
     public static void registerVillage(ServerLevel level, BlockPos center) {
         VillageWorldData data = VillageWorldData.get(level);
         for (BlockPos existing : data.getVillages().keySet()) {
-            if (existing.distSqr(center) <= 32 * 32) {
-                return;
-            }
+            if (existing.distSqr(center) <= 32 * 32) return;
         }
         data.getVillages().put(center, new VillageData(center));
         data.setDirty();
+    }
+
+    public static int deliver(ServerLevel level, VillageData v, TradeNeed need, int amount) {
+        int space = Math.max(0, need.targetAmount - need.filledAmount);
+        int taken = Math.min(amount, space);
+        if (taken <= 0) return 0;
+
+        double price = need.getCurrentPricePerItem();
+        double earned = taken * price;
+        need.filledAmount += taken;
+
+        long day = level.getDayTime() / 24000L;
+        if (v.emeraldDay != day) {
+            v.emeraldDay = day;
+            v.emeraldsPaidToday = 0;
+        }
+
+        need.fractionalEmeralds += earned;
+        int whole = (int) Math.floor(need.fractionalEmeralds);
+        int remainingLimit = Math.max(0, Config.DAILY_EMERALD_LIMIT.get() - v.emeraldsPaidToday);
+        int payout = Math.min(whole, remainingLimit);
+        need.fractionalEmeralds -= payout;
+        v.emeraldsPaidToday += payout;
+
+        VillageWorldData.get(level).setDirty();
+        return payout;
     }
 
     public static Map<VillagerProfession, Integer> countVillagers(ServerLevel level, BlockPos center, int radius) {

@@ -24,6 +24,8 @@ public class TradingPostBlockEntity extends BlockEntity {
     public static final int OUTPUT_SLOTS = 9;
     public static final int TOTAL = INPUT_SLOTS + OUTPUT_SLOTS;
 
+    private BlockPos boundVillage = null;
+
     private final ItemStackHandler inventory = new ItemStackHandler(TOTAL) {
         @Override
         protected void onContentsChanged(int slot) { setChanged(); }
@@ -55,6 +57,26 @@ public class TradingPostBlockEntity extends BlockEntity {
         return inventory;
     }
 
+    public VillageData findVillage(ServerLevel level) {
+        VillageWorldData data = VillageWorldData.get(level);
+        if (boundVillage != null) {
+            VillageData v = data.getVillages().get(boundVillage);
+            if (v != null) return v;
+            boundVillage = null;
+        }
+        VillageData best = null;
+        double bestDist = 96 * 96;
+        for (VillageData v : data.getVillages().values()) {
+            double d = v.getBellPos().distSqr(worldPosition);
+            if (d <= bestDist) { bestDist = d; best = v; }
+        }
+        if (best != null) {
+            boundVillage = best.getBellPos();
+            setChanged();
+        }
+        return best;
+    }
+
     private boolean isNeededItem(ItemStack stack) {
         if (!(level instanceof ServerLevel sl)) return false;
         VillageData v = findVillage(sl);
@@ -64,16 +86,6 @@ public class TradingPostBlockEntity extends BlockEntity {
             if (n.itemId.equals(itemId)) return true;
         }
         return false;
-    }
-
-    private VillageData findVillage(ServerLevel level) {
-        VillageData best = null;
-        double bestDist = 48 * 48;
-        for (VillageData v : VillageWorldData.get(level).getVillages().values()) {
-            double d = v.getBellPos().distSqr(worldPosition);
-            if (d <= bestDist) { bestDist = d; best = v; }
-        }
-        return best;
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, TradingPostBlockEntity be) {
@@ -103,7 +115,6 @@ public class TradingPostBlockEntity extends BlockEntity {
 
             int payout = VillageDataManager.deliver(level, v, need, taken);
 
-            // списываем ровно 'taken' предметов
             ItemStack remaining = stack.copy();
             remaining.shrink(taken);
             inventory.setStackInSlot(slot, remaining.isEmpty() ? ItemStack.EMPTY : remaining);
@@ -133,6 +144,14 @@ public class TradingPostBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.put("inventory", inventory.serializeNBT(registries));
+        if (boundVillage != null) {
+            tag.putBoolean("hasBound", true);
+            tag.putInt("bX", boundVillage.getX());
+            tag.putInt("bY", boundVillage.getY());
+            tag.putInt("bZ", boundVillage.getZ());
+        } else {
+            tag.putBoolean("hasBound", false);
+        }
     }
 
     @Override
@@ -140,6 +159,9 @@ public class TradingPostBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         if (tag.contains("inventory")) {
             inventory.deserializeNBT(registries, tag.getCompound("inventory"));
+        }
+        if (tag.getBoolean("hasBound")) {
+            boundVillage = new BlockPos(tag.getInt("bX"), tag.getInt("bY"), tag.getInt("bZ"));
         }
     }
 }

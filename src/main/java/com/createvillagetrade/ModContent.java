@@ -31,6 +31,9 @@ public class ModContent {
     public static final DeferredItem<BlockItem> TRADING_POST_ITEM =
             ITEMS.register("trading_post", () -> new BlockItem(TRADING_POST.get(), new Item.Properties()));
 
+    public static final DeferredItem<Item> REGISTRY =
+            ITEMS.register("registry", () -> new RegistryItem(new Item.Properties()));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TradingPostBlockEntity>> TRADING_POST_BE =
             BLOCK_ENTITIES.register("trading_post",
                     () -> BlockEntityType.Builder.of(TradingPostBlockEntity::new, TRADING_POST.get()).build(null));
@@ -49,6 +52,7 @@ public class ModContent {
     public static void onBuildCreativeTabs(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(TRADING_POST_ITEM.get());
+            event.accept(REGISTRY.get());
         }
     }
 }

@@ -107,6 +107,13 @@ public class VillageDataManager {
             ResourceLocation profId = BuiltInRegistries.VILLAGER_PROFESSION.getKey(prof);
             ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(good.item());
             if (profId == null || itemId == null) continue;
+
+            boolean dup = false;
+            for (TradeNeed s : selected) {
+                if (s.itemId.equals(itemId)) { dup = true; break; }
+            }
+            if (dup) continue;
+
             int villagers = counts.getOrDefault(prof, 0);
             int target = good.baseAmount() * Math.max(1, villagers);
             TradeNeed existing = v.findNeed(profId, itemId);

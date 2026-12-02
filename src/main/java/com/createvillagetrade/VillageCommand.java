@@ -3,7 +3,6 @@ package com.createvillagetrade;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
-import com.createvillagetrade.block.TradingPostBlock;
 import com.createvillagetrade.block.TradingPostBlockEntity;
 import com.createvillagetrade.data.TradeNeed;
 import com.createvillagetrade.data.VillageData;
@@ -145,33 +144,37 @@ public class VillageCommand {
     private static int post(CommandContext<CommandSourceStack> ctx) {
         ServerLevel level = ctx.getSource().getLevel();
         BlockPos o = BlockPos.containing(ctx.getSource().getPosition());
-        BlockPos foundBlock = null;
+        ctx.getSource().sendSuccess(() -> Component.literal("Точка игрока: " + o.toShortString()), false);
+        String feet = String.valueOf(BuiltInRegistries.BLOCK.getKey(level.getBlockState(o).getBlock()));
+        ctx.getSource().sendSuccess(() -> Component.literal("Блок под ногами: " + feet), false);
+
+        BlockPos found = null;
         double bestD = 64 * 64;
-        for (BlockPos p : BlockPos.betweenClosed(o.offset(-16, -8, -16), o.offset(16, 8, 16))) {
-            if (level.getBlockState(p).getBlock() instanceof TradingPostBlock) {
+        for (BlockPos p : BlockPos.betweenClosed(o.offset(-16, -16, -16), o.offset(16, 16, 16))) {
+            if (level.getBlockState(p).getBlock() == ModContent.TRADING_POST.get()) {
                 double d = p.distSqr(o);
-                if (d < bestD) { bestD = d; foundBlock = p.immutable(); }
+                if (d < bestD) { bestD = d; found = p.immutable(); }
             }
         }
-        if (foundBlock == null) {
-            ctx.getSource().sendSuccess(() -> Component.literal("Блок «Торговый пост» рядом не найден (радиус 16)"), false);
+        if (found == null) {
+            ctx.getSource().sendSuccess(() -> Component.literal("create_villagetrade:trading_post НЕ найден (радиус 16). Сломай и поставь пост заново."), false);
             return 0;
         }
-        BlockPos bp = foundBlock;
-        ctx.getSource().sendSuccess(() -> Component.literal("=== Торговый пост " + bp.toShortString() + " ==="), false);
+        BlockPos bp = found;
+        ctx.getSource().sendSuccess(() -> Component.literal("Найден пост: " + bp.toShortString()), false);
         BlockEntity be = level.getBlockEntity(bp);
         if (be == null) {
-            ctx.getSource().sendSuccess(() -> Component.literal("BlockEntity = NULL (нет block entity — баг регистрации или пост старой версии)"), false);
+            ctx.getSource().sendSuccess(() -> Component.literal("BlockEntity = NULL"), false);
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal("BlockEntity = " + be.getClass().getSimpleName()), false);
+        ctx.getSource().sendSuccess(() -> Component.literal("BlockEntity = " + be.getClass().getName()), false);
         if (!(be instanceof TradingPostBlockEntity tbe)) {
-            ctx.getSource().sendSuccess(() -> Component.literal("BE чужого типа!"), false);
+            ctx.getSource().sendSuccess(() -> Component.literal("BE чужого типа"), false);
             return 0;
         }
         VillageData v = tbe.findVillage(level);
         if (v == null) {
-            ctx.getSource().sendSuccess(() -> Component.literal("НЕ привязан к деревне (нет деревни в радиусе 96)"), false);
+            ctx.getSource().sendSuccess(() -> Component.literal("НЕ привязан к деревне (радиус 96)"), false);
             return 0;
         }
         ctx.getSource().sendSuccess(() -> Component.literal("Привязан к деревне: " + v.getBellPos().toShortString()), false);
@@ -179,8 +182,7 @@ public class VillageCommand {
         for (TradeNeed n : v.getNeeds()) {
             int i = idx++;
             int pct = (int) Math.round(n.getFillRatio() * 100);
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                "  " + i + ") " + n.itemId + "  " + n.filledAmount + "/" + n.targetAmount + " (" + pct + "%)"), false);
+            ctx.getSource().sendSuccess(() -> Component.literal("  " + i + ") " + n.itemId + "  " + n.filledAmount + "/" + n.targetAmount + " (" + pct + "%)"), false);
         }
         return 1;
     }

@@ -1,0 +1,7 @@
+{
+  "profession": "minecraft:toolsmith",
+  "goods": [
+    { "item": "minecraft:iron_ingot", "base_amount": 8,  "emerald_per_item": 0.2 },
+    { "item": "minecraft:flint",      "base_amount": 16, "emerald_per_item": 0.08 }
+  ]
+}

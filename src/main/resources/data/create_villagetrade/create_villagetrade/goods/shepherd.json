@@ -1,0 +1,6 @@
+{
+  "profession": "minecraft:shepherd",
+  "goods": [
+    { "item": "minecraft:white_wool", "base_amount": 20, "emerald_per_item": 0.1 }
+  ]
+}

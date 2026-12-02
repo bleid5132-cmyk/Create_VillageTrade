@@ -1,0 +1,8 @@
+{
+  "profession": "minecraft:fletcher",
+  "goods": [
+    { "item": "minecraft:flint",  "base_amount": 16, "emerald_per_item": 0.08 },
+    { "item": "minecraft:stick",  "base_amount": 32, "emerald_per_item": 0.05 },
+    { "item": "minecraft:string", "base_amount": 16, "emerald_per_item": 0.1 }
+  ]
+}

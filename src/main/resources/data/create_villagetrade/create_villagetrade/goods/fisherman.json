@@ -1,0 +1,7 @@
+{
+  "profession": "minecraft:fisherman",
+  "goods": [
+    { "item": "minecraft:cod",    "base_amount": 16, "emerald_per_item": 0.125 },
+    { "item": "minecraft:salmon", "base_amount": 16, "emerald_per_item": 0.125 }
+  ]
+}

@@ -20,6 +20,9 @@ public class VillageTrade {
 
         goods = new GoodsReloadListener();
 
+        ModContent.register(modEventBus);
+        modEventBus.addListener(ModContent::registerCapabilities);
+
         NeoForge.EVENT_BUS.addListener(this::onAddReloadListeners);
         NeoForge.EVENT_BUS.addListener(VillageDataManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(BellListener::onRightClickBlock);

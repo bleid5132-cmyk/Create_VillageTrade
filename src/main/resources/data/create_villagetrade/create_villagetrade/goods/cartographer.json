@@ -1,0 +1,7 @@
+{
+  "profession": "minecraft:cartographer",
+  "goods": [
+    { "item": "minecraft:paper",      "base_amount": 24, "emerald_per_item": 0.05 },
+    { "item": "minecraft:glass_pane", "base_amount": 16, "emerald_per_item": 0.08 }
+  ]
+}

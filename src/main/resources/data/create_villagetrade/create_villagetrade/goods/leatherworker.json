@@ -1,0 +1,7 @@
+{
+  "profession": "minecraft:leatherworker",
+  "goods": [
+    { "item": "minecraft:leather",     "base_amount": 12, "emerald_per_item": 0.12 },
+    { "item": "minecraft:rabbit_hide", "base_amount": 8,  "emerald_per_item": 0.15 }
+  ]
+}

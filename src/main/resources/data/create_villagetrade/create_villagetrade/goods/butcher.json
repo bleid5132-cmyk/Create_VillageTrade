@@ -1,0 +1,9 @@
+{
+  "profession": "minecraft:butcher",
+  "goods": [
+    { "item": "minecraft:beef",     "base_amount": 24, "emerald_per_item": 0.0833 },
+    { "item": "minecraft:porkchop", "base_amount": 24, "emerald_per_item": 0.0833 },
+    { "item": "minecraft:mutton",   "base_amount": 24, "emerald_per_item": 0.0833 },
+    { "item": "minecraft:chicken",  "base_amount": 24, "emerald_per_item": 0.0833 }
+  ]
+}

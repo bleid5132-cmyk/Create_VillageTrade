@@ -1,0 +1,7 @@
+{
+  "profession": "minecraft:librarian",
+  "goods": [
+    { "item": "minecraft:paper", "base_amount": 24, "emerald_per_item": 0.05 },
+    { "item": "minecraft:book",  "base_amount": 8,  "emerald_per_item": 0.15 }
+  ]
+}

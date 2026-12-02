@@ -15,11 +15,15 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 import java.util.HashMap;
@@ -143,28 +147,29 @@ public class VillageCommand {
 
     private static int post(CommandContext<CommandSourceStack> ctx) {
         ServerLevel level = ctx.getSource().getLevel();
-        BlockPos o = BlockPos.containing(ctx.getSource().getPosition());
-        ctx.getSource().sendSuccess(() -> Component.literal("Точка игрока: " + o.toShortString()), false);
-        String feet = String.valueOf(BuiltInRegistries.BLOCK.getKey(level.getBlockState(o).getBlock()));
-        ctx.getSource().sendSuccess(() -> Component.literal("Блок под ногами: " + feet), false);
-
-        BlockPos found = null;
-        double bestD = 64 * 64;
-        for (BlockPos p : BlockPos.betweenClosed(o.offset(-16, -16, -16), o.offset(16, 16, 16))) {
-            if (level.getBlockState(p).getBlock() == ModContent.TRADING_POST.get()) {
-                double d = p.distSqr(o);
-                if (d < bestD) { bestD = d; found = p.immutable(); }
-            }
-        }
-        if (found == null) {
-            ctx.getSource().sendSuccess(() -> Component.literal("create_villagetrade:trading_post НЕ найден (радиус 16). Сломай и поставь пост заново."), false);
+        if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) {
+            ctx.getSource().sendSuccess(() -> Component.literal("Команду должен выполнять игрок"), false);
             return 0;
         }
-        BlockPos bp = found;
-        ctx.getSource().sendSuccess(() -> Component.literal("Найден пост: " + bp.toShortString()), false);
-        BlockEntity be = level.getBlockEntity(bp);
+        HitResult hr = player.pick(8.0D, 1.0F, false);
+        if (!(hr instanceof BlockHitResult bhr)) {
+            ctx.getSource().sendSuccess(() -> Component.literal("Ты смотришь в пустоту — наведи прицел на торговый пост"), false);
+            return 0;
+        }
+        BlockPos target = bhr.getBlockPos();
+        BlockState state = level.getBlockState(target);
+        String id = String.valueOf(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
+        ctx.getSource().sendSuccess(() -> Component.literal("Смотришь на блок: " + id + " @ " + target.toShortString()), false);
+
+        boolean isOurs = state.getBlock() == ModContent.TRADING_POST.get()
+                || id.equals("create_villagetrade:trading_post");
+        if (!isOurs) {
+            ctx.getSource().sendSuccess(() -> Component.literal("Это НЕ торговый пост, а " + id), false);
+            return 0;
+        }
+        BlockEntity be = level.getBlockEntity(target);
         if (be == null) {
-            ctx.getSource().sendSuccess(() -> Component.literal("BlockEntity = NULL"), false);
+            ctx.getSource().sendSuccess(() -> Component.literal("У блока НЕТ block entity (BE = NULL)"), false);
             return 0;
         }
         ctx.getSource().sendSuccess(() -> Component.literal("BlockEntity = " + be.getClass().getName()), false);

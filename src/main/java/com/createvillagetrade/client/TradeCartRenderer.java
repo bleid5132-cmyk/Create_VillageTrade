@@ -16,15 +16,17 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * Этап 7.2: рендер торговой повозки по собственным JSON-моделям.
  *
- * ВАЖНО про масштаб: элементы JSON-модели заданы в единицах 1/16 блока, т.е. модель
- * 16 юнитов длиной уже равна 1 блоку. Поэтому масштаб 0.125 даёт повозку длиной 2 блока
- * (16 * 0.125 = 2), а не 0.115 «пикселя на блок».
+ * ОРИЕНТИРЫ (чтобы не путаться с масштабом):
+ *   • Блок-модель в JSON уже нормализована: 16 юнитов = 1.0 в пространстве модели (1 блок).
+ *   • Поэтому корпус (16 юнитов в длину) при SCALE = 2.0 становится 2 блока в длину.
+ *   • Центровка делается в единицах модели: 5 юнитов = 0.3125, 8 юнитов = 0.5.
+ *   • Колесо: радиус 5 юнитов => 0.625 блока, поэтому центр колеса по Y = 0.625.
  */
 public class TradeCartRenderer extends EntityRenderer<TradeCartEntity> {
-    /** Масштаб модели: 16 юнитов = 1 блок, 0.125 = 2 блока в длину. */
-    private static final float SCALE = 0.125F;
+    /** 1.0 = 1 блок на 16 юнитов модели; 2.0 = повозка длиной 2 блока. */
+    private static final float SCALE = 2.0F;
 
-    /** Радиус колеса в юнитах модели (обод до 5 юнитов) → 0.625 блока. */
+    /** Радиус колеса в блоках (5 юнитов * SCALE / 16). */
     private static final float WHEEL_RADIUS = 0.625F;
 
     private final BlockRenderDispatcher dispatcher;
@@ -51,16 +53,16 @@ public class TradeCartRenderer extends EntityRenderer<TradeCartEntity> {
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-cart.getYRot()));
 
-        // Корпус: модель в осях X 0..10, Y 3..11.5, Z 0..16 — центрируем по X и Z.
+        // Корпус: центрируем относительно сущности (в единицах модели: X 5, Z 8)
         pose.pushPose();
         pose.scale(SCALE, SCALE, SCALE);
-        pose.translate(-5.0F, 0.0F, -8.0F);
+        pose.translate(-0.3125F, 0.0F, -0.5F);
         dispatcher.renderSingleBlock(body, pose, buffers, packedLight, OverlayTexture.NO_OVERLAY);
         pose.popPose();
 
-        // Колёса: по бокам от корпуса, по осям (z = ±3.5 юнита от центра).
-        float wheelX = 0.68F;
-        float wheelZ = 0.45F;
+        // Колёса по бокам корпуса, центры на уровне радиуса (стоят на земле)
+        float wheelX = 0.70F;
+        float wheelZ = 0.44F;
         wheelAt(pose, buffers, packedLight, -wheelX, WHEEL_RADIUS, -wheelZ, spin);
         wheelAt(pose, buffers, packedLight, wheelX, WHEEL_RADIUS, -wheelZ, spin);
         wheelAt(pose, buffers, packedLight, -wheelX, WHEEL_RADIUS, wheelZ, spin);

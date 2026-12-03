@@ -29,6 +29,9 @@ public class VillageData {
 
     public long nextChangeDay = -1;
 
+    /** Этап 6.1: накопленные очки процветания. */
+    public int prosperity = 0;
+
     public VillageData(BlockPos bellPos) { this.bellPos = bellPos; }
 
     public BlockPos getBellPos() { return bellPos; }
@@ -43,6 +46,10 @@ public class VillageData {
     public void setNeeds(List<TradeNeed> newNeeds) {
         needs.clear();
         needs.addAll(newNeeds);
+    }
+
+    public ProsperityLevel getProsperityLevel() {
+        return ProsperityLevel.fromPoints(prosperity);
     }
 
     public TradeNeed findNeed(ResourceLocation professionId, ResourceLocation itemId) {
@@ -82,6 +89,7 @@ public class VillageData {
         tag.put("villagerXpToday", xpMap);
 
         tag.putLong("nextChangeDay", v.nextChangeDay);
+        tag.putInt("prosperity", v.prosperity);
         return tag;
     }
 
@@ -101,17 +109,18 @@ public class VillageData {
         }
 
         v.emeraldsPaidToday = tag.getInt("emeraldsPaidToday");
-        v.emeraldDay = tag.getLong("emeraldDay");
-        v.lastDay = tag.getLong("lastDay");
+        v.emeraldDay = tag.contains("emeraldDay") ? tag.getLong("emeraldDay") : -1;
+        v.lastDay = tag.contains("lastDay") ? tag.getLong("lastDay") : -1;
 
         v.xpRemainder = tag.getDouble("xpRemainder");
-        v.xpDay = tag.getLong("xpDay");
+        v.xpDay = tag.contains("xpDay") ? tag.getLong("xpDay") : -1;
         CompoundTag xpMap = tag.getCompound("villagerXpToday");
         for (String key : xpMap.getAllKeys()) {
             try { v.villagerXpToday.put(UUID.fromString(key), xpMap.getInt(key)); } catch (Exception ignored) {}
         }
 
-        v.nextChangeDay = tag.getLong("nextChangeDay");
+        v.nextChangeDay = tag.contains("nextChangeDay") ? tag.getLong("nextChangeDay") : -1;
+        v.prosperity = tag.getInt("prosperity");
         return v;
     }
 }

@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 public class RegistryScreen extends AbstractContainerScreen<RegistryMenu> {
     public RegistryScreen(RegistryMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
-        this.imageWidth = 280;
+        this.imageWidth = 320;
         this.imageHeight = 150;
     }
 
@@ -24,17 +24,20 @@ public class RegistryScreen extends AbstractContainerScreen<RegistryMenu> {
         y += 16;
         int count = menu.lines();
         for (int i = 0; i < count; i++) {
-            int base = 1 + i * 5;
+            int base = 1 + i * RegistryMenu.FIELDS;
             int itemId = menu.value(base);
             int filled = menu.value(base + 1);
             int target = menu.value(base + 2);
             int price = menu.value(base + 3);
-            int profId = menu.value(base + 4);
+            int days = menu.value(base + 5);
+            int grace = menu.value(base + 6);
             Item item = BuiltInRegistries.ITEM.byId(itemId);
             String name = new ItemStack(item).getHoverName().getString();
             int pct = target > 0 ? Math.round(filled * 100f / target) : 0;
             String line = name + "  " + filled + "/" + target + " (" + pct + "%)  " + String.format("%.3f", price / 1000.0) + " изум.";
-            g.drawString(font, line, leftPos + 8, y, 0xE0E0E0);
+            if (grace == 1) line += "  [уходит, ещё " + days + " дн.]";
+            else line += "  [сменится через " + days + " дн.]";
+            g.drawString(font, line, leftPos + 8, y, grace == 1 ? 0xFFAA55 : 0xE0E0E0);
             y += 12;
         }
     }

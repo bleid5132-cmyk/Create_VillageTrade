@@ -81,9 +81,9 @@ public class TradeCartEntity extends Entity implements Container {
         double spaceZ = (target.getZ() + 0.5) - startZ;
         double x = startX + spaceX * t;
         double z = startZ + spaceZ * t;
-        int top = level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+        int ground = level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (int) Math.floor(x), (int) Math.floor(z));
-        setPos(x, top + 0.2, z);
+        setPos(x, ground, z);
         setDeltaMovement(0, 0, 0);
 
         float yaw = (float) Math.toDegrees(Math.atan2(spaceX, spaceZ));

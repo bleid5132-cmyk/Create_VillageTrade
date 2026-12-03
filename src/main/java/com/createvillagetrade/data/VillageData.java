@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 public class VillageData {
     private final BlockPos bellPos;
@@ -22,14 +23,14 @@ public class VillageData {
     public long emeraldDay = -1;
     public long lastDay = -1;
 
-    public VillageData(BlockPos bellPos) {
-        this.bellPos = bellPos;
-    }
+    public double xpRemainder = 0.0;
+    public Map<UUID, Integer> villagerXpToday = new HashMap<>();
+    public long xpDay = -1;
+
+    public VillageData(BlockPos bellPos) { this.bellPos = bellPos; }
 
     public BlockPos getBellPos() { return bellPos; }
-
     public Map<VillagerProfession, Integer> getProfessionCounts() { return professionCounts; }
-
     public List<TradeNeed> getNeeds() { return needs; }
 
     public void updateCounts(Map<VillagerProfession, Integer> counts) {
@@ -69,6 +70,14 @@ public class VillageData {
         tag.putInt("emeraldsPaidToday", v.emeraldsPaidToday);
         tag.putLong("emeraldDay", v.emeraldDay);
         tag.putLong("lastDay", v.lastDay);
+
+        tag.putDouble("xpRemainder", v.xpRemainder);
+        tag.putLong("xpDay", v.xpDay);
+        CompoundTag xpMap = new CompoundTag();
+        for (Map.Entry<UUID, Integer> e : v.villagerXpToday.entrySet()) {
+            xpMap.putInt(e.getKey().toString(), e.getValue());
+        }
+        tag.put("villagerXpToday", xpMap);
         return tag;
     }
 
@@ -90,6 +99,13 @@ public class VillageData {
         v.emeraldsPaidToday = tag.getInt("emeraldsPaidToday");
         v.emeraldDay = tag.getLong("emeraldDay");
         v.lastDay = tag.getLong("lastDay");
+
+        v.xpRemainder = tag.getDouble("xpRemainder");
+        v.xpDay = tag.getLong("xpDay");
+        CompoundTag xpMap = tag.getCompound("villagerXpToday");
+        for (String key : xpMap.getAllKeys()) {
+            try { v.villagerXpToday.put(UUID.fromString(key), xpMap.getInt(key)); } catch (Exception ignored) {}
+        }
         return v;
     }
 }

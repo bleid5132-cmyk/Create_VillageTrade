@@ -7,10 +7,14 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
 
+/**
+ * Меню торгового реестра. Данные лежат в SimpleContainerData и обновляются
+ * методом refresh() (сервер вызывает его каждый тик) — штатная синхронизация
+ * data-слотов доставляет изменения клиенту, поэтому окно обновляется в реальном времени.
+ */
 public class RegistryMenu extends AbstractContainerMenu {
     public static final int MAX_NEEDS = 4;
     public static final int FIELDS = 7;
@@ -20,52 +24,62 @@ public class RegistryMenu extends AbstractContainerMenu {
     public static final int PROSPERITY_FIELDS = 3;
     public static final int DATA_SIZE = PROSPERITY_INDEX + PROSPERITY_FIELDS;
 
-    private final ContainerData data;
+    private final SimpleContainerData data;
 
+    /** Деревня, к которой привязано окно (только на сервере). */
+    private VillageData village;
+
+    /** Клиентская заглушка — значения приходят пакетами от сервера. */
     public RegistryMenu(int id, Inventory inv) {
         this(id, inv, new SimpleContainerData(DATA_SIZE));
     }
 
     public RegistryMenu(int id, Inventory inv, VillageData village, long currentDay) {
-        this(id, inv, makeData(village, currentDay));
+        this(id, inv, new SimpleContainerData(DATA_SIZE));
+        this.village = village;
+        refresh(currentDay);
     }
 
-    private RegistryMenu(int id, Inventory inv, ContainerData data) {
+    private RegistryMenu(int id, Inventory inv, SimpleContainerData data) {
         super(ModContent.REGISTRY_MENU.get(), id);
         this.data = data;
         addDataSlots(data);
     }
 
-    private static ContainerData makeData(VillageData village, long currentDay) {
-        SimpleContainerData d = new SimpleContainerData(DATA_SIZE);
-        if (village == null) { d.set(0, 0); return d; }
+    /** Пересчитать значения окна из VillageData. */
+    public void refresh(long currentDay) {
+        if (village == null) return;
+
         int count = Math.min(MAX_NEEDS, village.getNeeds().size());
-        d.set(0, count);
+        data.set(0, count);
+
         int i = 0;
         for (TradeNeed n : village.getNeeds()) {
             if (i >= count) break;
             int base = 1 + i * FIELDS;
-            int itemId = BuiltInRegistries.ITEM.getId(BuiltInRegistries.ITEM.get(n.itemId));
-            int profId = BuiltInRegistries.VILLAGER_PROFESSION.getId(BuiltInRegistries.VILLAGER_PROFESSION.get(n.professionId));
             boolean grace = n.expireDay >= 0;
             long changeDay = n.changeDay >= 0 ? n.changeDay : village.nextChangeDay;
             long days = grace ? (n.expireDay - currentDay) : (changeDay - currentDay);
             if (days < 0) days = 0;
-            d.set(base, itemId);
-            d.set(base + 1, n.filledAmount);
-            d.set(base + 2, n.targetAmount);
-            d.set(base + 3, (int) Math.round(n.getCurrentPricePerItem() * 1000.0));
-            d.set(base + 4, profId);
-            d.set(base + 5, (int) days);
-            d.set(base + 6, grace ? 1 : 0);
+            data.set(base, BuiltInRegistries.ITEM.getId(BuiltInRegistries.ITEM.get(n.itemId)));
+            data.set(base + 1, n.filledAmount);
+            data.set(base + 2, n.targetAmount);
+            data.set(base + 3, (int) Math.round(n.getCurrentPricePerItem() * 1000.0));
+            data.set(base + 4, BuiltInRegistries.VILLAGER_PROFESSION.getId(BuiltInRegistries.VILLAGER_PROFESSION.get(n.professionId)));
+            data.set(base + 5, (int) days);
+            data.set(base + 6, grace ? 1 : 0);
             i++;
         }
 
+        for (int k = i; k < MAX_NEEDS; k++) {
+            int base = 1 + k * FIELDS;
+            for (int f = 0; f < FIELDS; f++) data.set(base + f, 0);
+        }
+
         ProsperityLevel level = ProsperityLevel.fromPoints(village.prosperity);
-        d.set(PROSPERITY_INDEX, village.prosperity);
-        d.set(PROSPERITY_INDEX + 1, level.ordinal());
-        d.set(PROSPERITY_INDEX + 2, level.getNextThreshold());
-        return d;
+        data.set(PROSPERITY_INDEX, village.prosperity);
+        data.set(PROSPERITY_INDEX + 1, level.ordinal());
+        data.set(PROSPERITY_INDEX + 2, level.getNextThreshold());
     }
 
     @Override

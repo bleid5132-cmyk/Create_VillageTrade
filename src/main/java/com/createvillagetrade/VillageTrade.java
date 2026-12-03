@@ -26,6 +26,7 @@ public class VillageTrade {
 
         NeoForge.EVENT_BUS.addListener(this::onAddReloadListeners);
         NeoForge.EVENT_BUS.addListener(VillageDataManager::onServerTick);
+        NeoForge.EVENT_BUS.addListener(RegistrySync::onServerTick);
         NeoForge.EVENT_BUS.addListener(BellListener::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(TradePostListener::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(VillageCommand::register);

@@ -1,5 +1,6 @@
 package com.createvillagetrade;
 
+import com.createvillagetrade.data.ProsperityLevel;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -20,7 +21,7 @@ public class RegistryScreen extends AbstractContainerScreen<RegistryMenu> {
         this.renderBackground(g, mouseX, mouseY, partial);
         super.render(g, mouseX, mouseY, partial);
         int y = topPos + 8;
-        g.drawString(font, Component.literal("Торговый реестр"), leftPos + 8, y, 0xFFFF80);
+        g.drawString(font, Component.translatable("create_villagetrade.registry.title"), leftPos + 8, y, 0xFFFF80);
         y += 16;
         int count = menu.lines();
         for (int i = 0; i < count; i++) {
@@ -40,6 +41,18 @@ public class RegistryScreen extends AbstractContainerScreen<RegistryMenu> {
             g.drawString(font, line, leftPos + 8, y, grace == 1 ? 0xFFAA55 : 0xE0E0E0);
             y += 12;
         }
+
+        // Этап 6.1: строка процветания
+        y += 4;
+        int prosper = menu.prosperity();
+        ProsperityLevel level = menu.prosperityLevel();
+        int threshold = menu.prosperityThreshold();
+        Component progress = threshold > 0
+                ? Component.literal(prosper + "/" + threshold)
+                : Component.translatable("create_villagetrade.prosperity.max", prosper);
+        Component prosperityLine = Component.translatable(
+                "create_villagetrade.prosperity.line", prosper, level.displayName(), progress);
+        g.drawString(font, prosperityLine, leftPos + 8, y, 0x80FF80);
     }
 
     @Override

@@ -1,4 +1,10 @@
 {
   "block.create_villagetrade.trading_post": "Торговый пост",
-  "item.create_villagetrade.registry": "Торговый реестр"
+  "item.create_villagetrade.registry": "Торговый реестр",
+  "create_villagetrade.registry.title": "Торговый реестр",
+  "create_villagetrade.prosperity.poor": "бедная",
+  "create_villagetrade.prosperity.growing": "растущая",
+  "create_villagetrade.prosperity.prosperous": "процветающая",
+  "create_villagetrade.prosperity.line": "Процветание: %1$s (%2$s) %3$s",
+  "create_villagetrade.prosperity.max": "%1$s (макс.)"
 }

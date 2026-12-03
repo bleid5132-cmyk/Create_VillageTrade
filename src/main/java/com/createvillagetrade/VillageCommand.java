@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.createvillagetrade.block.TradingPostBlockEntity;
+import com.createvillagetrade.data.ProsperityLevel;
 import com.createvillagetrade.data.TradeNeed;
 import com.createvillagetrade.data.VillageData;
 import com.createvillagetrade.data.VillageDataManager;
@@ -42,6 +43,7 @@ public class VillageCommand {
                 .then(Commands.literal("needs").executes(VillageCommand::needs))
                 .then(Commands.literal("post").executes(VillageCommand::post))
                 .then(Commands.literal("change").executes(VillageCommand::change))
+                .then(Commands.literal("prosper").executes(VillageCommand::prosper))
                 .then(Commands.literal("deliver")
                     .then(Commands.argument("amount", IntegerArgumentType.integer(1))
                         .executes(VillageCommand::deliver)))
@@ -139,6 +141,35 @@ public class VillageCommand {
             ctx.getSource().sendSuccess(() -> Component.literal(
                 i + ") " + n.itemId + "  " + n.filledAmount + "/" + n.targetAmount + " (" + pct + "%)  цена " + price + suffix), false);
         }
+        return 1;
+    }
+
+    /** Этап 6.1: состояние процветания ближайшей деревни. */
+    private static int prosper(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel level = ctx.getSource().getLevel();
+        BlockPos playerPos = BlockPos.containing(ctx.getSource().getPosition());
+        VillageData v = findNearestVillage(level, playerPos);
+        if (v == null) {
+            ctx.getSource().sendSuccess(() -> Component.literal("Деревня не найдена — сначала /villagetrade scan"), false);
+            return 0;
+        }
+        ProsperityLevel lvl = ProsperityLevel.fromPoints(v.prosperity);
+        String levelName = lvl.displayName().getString();
+        int points = v.prosperity;
+        int threshold = lvl.getNextThreshold();
+        int left = lvl.pointsToNext(points);
+        ctx.getSource().sendSuccess(() -> Component.literal(
+            "=== Процветание деревни " + v.getBellPos().toShortString() + " ==="), false);
+        ctx.getSource().sendSuccess(() -> Component.literal(
+            "Очки: " + points + "   Уровень: " + levelName), false);
+        if (threshold < 0) {
+            ctx.getSource().sendSuccess(() -> Component.literal("Максимальный уровень достигнут"), false);
+        } else {
+            ctx.getSource().sendSuccess(() -> Component.literal(
+                "Прогресс: " + points + "/" + threshold + "   До следующего уровня: " + left + " очков"), false);
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal(
+            "Уровни: 0-99 бедная, 100-299 растущая, 300+ процветающая"), false);
         return 1;
     }
 

@@ -1,4 +1,10 @@
 {
   "block.create_villagetrade.trading_post": "Trading Post",
-  "item.create_villagetrade.registry": "Trading Registry"
+  "item.create_villagetrade.registry": "Trading Registry",
+  "create_villagetrade.registry.title": "Trading Registry",
+  "create_villagetrade.prosperity.poor": "poor",
+  "create_villagetrade.prosperity.growing": "growing",
+  "create_villagetrade.prosperity.prosperous": "prosperous",
+  "create_villagetrade.prosperity.line": "Prosperity: %1$s (%2$s) %3$s",
+  "create_villagetrade.prosperity.max": "%1$s (max)"
 }

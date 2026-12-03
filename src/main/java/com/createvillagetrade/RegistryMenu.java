@@ -1,5 +1,6 @@
 package com.createvillagetrade;
 
+import com.createvillagetrade.data.ProsperityLevel;
 import com.createvillagetrade.data.TradeNeed;
 import com.createvillagetrade.data.VillageData;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -13,7 +14,11 @@ import net.minecraft.world.item.ItemStack;
 public class RegistryMenu extends AbstractContainerMenu {
     public static final int MAX_NEEDS = 4;
     public static final int FIELDS = 7;
-    public static final int DATA_SIZE = 1 + MAX_NEEDS * FIELDS;
+
+    /** Этап 6.1: блок слотов процветания идёт после потребностей. */
+    public static final int PROSPERITY_INDEX = 1 + MAX_NEEDS * FIELDS;
+    public static final int PROSPERITY_FIELDS = 3;
+    public static final int DATA_SIZE = PROSPERITY_INDEX + PROSPERITY_FIELDS;
 
     private final ContainerData data;
 
@@ -54,6 +59,11 @@ public class RegistryMenu extends AbstractContainerMenu {
             d.set(base + 6, grace ? 1 : 0);
             i++;
         }
+
+        ProsperityLevel level = ProsperityLevel.fromPoints(village.prosperity);
+        d.set(PROSPERITY_INDEX, village.prosperity);
+        d.set(PROSPERITY_INDEX + 1, level.ordinal());
+        d.set(PROSPERITY_INDEX + 2, level.getNextThreshold());
         return d;
     }
 
@@ -65,4 +75,9 @@ public class RegistryMenu extends AbstractContainerMenu {
 
     public int lines() { return data.get(0); }
     public int value(int i) { return data.get(i); }
+
+    /** Этап 6.1. */
+    public int prosperity() { return data.get(PROSPERITY_INDEX); }
+    public ProsperityLevel prosperityLevel() { return ProsperityLevel.byOrdinal(data.get(PROSPERITY_INDEX + 1)); }
+    public int prosperityThreshold() { return data.get(PROSPERITY_INDEX + 2); }
 }

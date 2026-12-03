@@ -214,10 +214,19 @@ public class VillageDataManager {
         need.fractionalEmeralds -= payout;
         v.emeraldsPaidToday += payout;
 
+        awardProsperity(v, payout);
         awardVillagerXp(level, v, need, taken);
 
         VillageWorldData.get(level).setDirty();
         return payout;
+    }
+
+    /** Этап 6.1: процветание копится за выданные изумруды. */
+    private static void awardProsperity(VillageData v, int payout) {
+        if (payout <= 0) return;
+        double perEmerald = Config.PROSPERITY_PER_EMERALD.get();
+        int gain = (int) Math.round(payout * perEmerald);
+        if (gain > 0) v.prosperity += gain;
     }
 
     private static void awardVillagerXp(ServerLevel level, VillageData v, TradeNeed need, int taken) {

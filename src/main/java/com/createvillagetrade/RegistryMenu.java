@@ -1,0 +1,62 @@
+package com.createvillagetrade;
+
+import com.createvillagetrade.data.TradeNeed;
+import com.createvillagetrade.data.VillageData;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.SimpleContainerData;
+import net.minecraft.world.item.ItemStack;
+
+public class RegistryMenu extends AbstractContainerMenu {
+    public static final int MAX_NEEDS = 4;
+    public static final int DATA_SIZE = 1 + MAX_NEEDS * 5;
+
+    private final ContainerData data;
+
+    public RegistryMenu(int id, Inventory inv) {
+        this(id, inv, new SimpleContainerData(DATA_SIZE));
+    }
+
+    public RegistryMenu(int id, Inventory inv, VillageData village) {
+        this(id, inv, makeData(village));
+    }
+
+    private RegistryMenu(int id, Inventory inv, ContainerData data) {
+        super(ModContent.REGISTRY_MENU.get(), id);
+        this.data = data;
+        addDataSlots(data);
+    }
+
+    private static ContainerData makeData(VillageData village) {
+        SimpleContainerData d = new SimpleContainerData(DATA_SIZE);
+        if (village == null) { d.set(0, 0); return d; }
+        int count = Math.min(MAX_NEEDS, village.getNeeds().size());
+        d.set(0, count);
+        int i = 0;
+        for (TradeNeed n : village.getNeeds()) {
+            if (i >= count) break;
+            int base = 1 + i * 5;
+            int itemId = BuiltInRegistries.ITEM.getId(BuiltInRegistries.ITEM.get(n.itemId));
+            int profId = BuiltInRegistries.VILLAGER_PROFESSION.getId(BuiltInRegistries.VILLAGER_PROFESSION.get(n.professionId));
+            d.set(base, itemId);
+            d.set(base + 1, n.filledAmount);
+            d.set(base + 2, n.targetAmount);
+            d.set(base + 3, (int) Math.round(n.getCurrentPricePerItem() * 1000.0));
+            d.set(base + 4, profId);
+            i++;
+        }
+        return d;
+    }
+
+    @Override
+    public boolean stillValid(Player player) { return true; }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
+
+    public int lines() { return data.get(0); }
+    public int value(int i) { return data.get(i); }
+}

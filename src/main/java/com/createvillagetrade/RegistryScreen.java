@@ -20,9 +20,23 @@ public class RegistryScreen extends AbstractContainerScreen<RegistryMenu> {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
         this.renderBackground(g, mouseX, mouseY, partial);
         super.render(g, mouseX, mouseY, partial);
+
+        int prosper = menu.prosperity();
+        ProsperityLevel level = menu.prosperityLevel();
+        int threshold = menu.prosperityThreshold();
+        Component progress = threshold > 0
+                ? Component.literal(prosper + "/" + threshold)
+                : Component.translatable("create_villagetrade.prosperity.max", prosper);
+
         int y = topPos + 8;
         g.drawString(font, Component.translatable("create_villagetrade.registry.title"), leftPos + 8, y, 0xFFFF80);
-        y += 16;
+
+        // Этап 6.1: уровень деревни отдельной строкой под заголовком
+        y += 14;
+        g.drawString(font, Component.translatable("create_villagetrade.village.level", level.displayName(), progress),
+                leftPos + 8, y, 0x80FF80);
+        y += 14;
+
         int count = menu.lines();
         for (int i = 0; i < count; i++) {
             int base = 1 + i * RegistryMenu.FIELDS;
@@ -42,17 +56,11 @@ public class RegistryScreen extends AbstractContainerScreen<RegistryMenu> {
             y += 12;
         }
 
-        // Этап 6.1: строка процветания
+        // Этап 6.1: итоговая строка процветания
         y += 4;
-        int prosper = menu.prosperity();
-        ProsperityLevel level = menu.prosperityLevel();
-        int threshold = menu.prosperityThreshold();
-        Component progress = threshold > 0
-                ? Component.literal(prosper + "/" + threshold)
-                : Component.translatable("create_villagetrade.prosperity.max", prosper);
-        Component prosperityLine = Component.translatable(
-                "create_villagetrade.prosperity.line", prosper, level.displayName(), progress);
-        g.drawString(font, prosperityLine, leftPos + 8, y, 0x80FF80);
+        g.drawString(font, Component.translatable(
+                "create_villagetrade.prosperity.line", prosper, level.displayName(), progress),
+                leftPos + 8, y, 0x80FF80);
     }
 
     @Override

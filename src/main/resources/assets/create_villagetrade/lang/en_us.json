@@ -2,6 +2,8 @@
   "block.create_villagetrade.trading_post": "Trading Post",
   "item.create_villagetrade.registry": "Trading Registry",
   "create_villagetrade.registry.title": "Trading Registry",
+  "create_villagetrade.village.level": "Village level: %1$s (%2$s)",
+  "create_villagetrade.msg.no_village": "This trading post is not bound to a village — walk to a village and run /villagetrade scan",
   "create_villagetrade.prosperity.poor": "poor",
   "create_villagetrade.prosperity.growing": "growing",
   "create_villagetrade.prosperity.prosperous": "prosperous",

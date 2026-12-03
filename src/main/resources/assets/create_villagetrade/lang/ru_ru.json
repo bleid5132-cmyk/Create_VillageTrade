@@ -2,6 +2,8 @@
   "block.create_villagetrade.trading_post": "Торговый пост",
   "item.create_villagetrade.registry": "Торговый реестр",
   "create_villagetrade.registry.title": "Торговый реестр",
+  "create_villagetrade.village.level": "Уровень деревни: %1$s (%2$s)",
+  "create_villagetrade.msg.no_village": "Торговый пост не привязан к деревне — подойди к деревне и выполни /villagetrade scan",
   "create_villagetrade.prosperity.poor": "бедная",
   "create_villagetrade.prosperity.growing": "растущая",
   "create_villagetrade.prosperity.prosperous": "процветающая",

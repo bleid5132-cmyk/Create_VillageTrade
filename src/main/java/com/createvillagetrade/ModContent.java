@@ -1,5 +1,7 @@
 package com.createvillagetrade;
 
+import com.createvillagetrade.block.DeliveryPointBlock;
+import com.createvillagetrade.block.DeliveryPointBlockEntity;
 import com.createvillagetrade.block.TradingPostBlock;
 import com.createvillagetrade.block.TradingPostBlockEntity;
 import net.minecraft.core.registries.Registries;
@@ -42,6 +44,18 @@ public class ModContent {
             BLOCK_ENTITIES.register("trading_post",
                     () -> BlockEntityType.Builder.of(TradingPostBlockEntity::new, TRADING_POST.get()).build(null));
 
+    /** Этап 7.1: торговый причал. */
+    public static final DeferredBlock<DeliveryPointBlock> DELIVERY_POINT =
+            BLOCKS.register("delivery_point", () -> new DeliveryPointBlock(
+                    BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.0f).noOcclusion()));
+
+    public static final DeferredItem<BlockItem> DELIVERY_POINT_ITEM =
+            ITEMS.register("delivery_point", () -> new BlockItem(DELIVERY_POINT.get(), new Item.Properties()));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DeliveryPointBlockEntity>> DELIVERY_POINT_BE =
+            BLOCK_ENTITIES.register("delivery_point",
+                    () -> BlockEntityType.Builder.of(DeliveryPointBlockEntity::new, DELIVERY_POINT.get()).build(null));
+
     public static final DeferredHolder<MenuType<?>, MenuType<RegistryMenu>> REGISTRY_MENU =
             MENUS.register("registry", () -> new MenuType<>(RegistryMenu::new, FeatureFlags.VANILLA_SET));
 
@@ -55,11 +69,14 @@ public class ModContent {
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, TRADING_POST_BE.get(),
                 (be, side) -> be.getItemHandler());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, DELIVERY_POINT_BE.get(),
+                (be, side) -> be.getEmeralds());
     }
 
     public static void onBuildCreativeTabs(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(TRADING_POST_ITEM.get());
+            event.accept(DELIVERY_POINT_ITEM.get());
             event.accept(REGISTRY.get());
         }
     }

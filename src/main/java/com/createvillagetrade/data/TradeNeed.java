@@ -14,6 +14,9 @@ public class TradeNeed {
     public double fractionalEmeralds;
     public long expireDay = -1;
 
+    /** Этап 6.2: день, когда именно этот товар сменится (у каждого свой, 7-31 день). */
+    public long changeDay = -1;
+
     public TradeNeed(ResourceLocation professionId, ResourceLocation itemId, int baseAmount, double emeraldPerItem, int targetAmount) {
         this.professionId = professionId;
         this.itemId = itemId;
@@ -47,6 +50,7 @@ public class TradeNeed {
         tag.putInt("filled", filledAmount);
         tag.putDouble("fractional", fractionalEmeralds);
         tag.putLong("expireDay", expireDay);
+        tag.putLong("changeDay", changeDay);
         return tag;
     }
 
@@ -60,6 +64,7 @@ public class TradeNeed {
         n.filledAmount = tag.getInt("filled");
         n.fractionalEmeralds = tag.getDouble("fractional");
         n.expireDay = tag.contains("expireDay") ? tag.getLong("expireDay") : -1;
+        n.changeDay = tag.contains("changeDay") ? tag.getLong("changeDay") : -1;
         return n;
     }
 }

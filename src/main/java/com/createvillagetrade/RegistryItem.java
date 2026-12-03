@@ -27,7 +27,7 @@ public class RegistryItem extends Item {
             } else {
                 sp.openMenu(new SimpleMenuProvider(
                         (id, inv, p) -> new RegistryMenu(id, inv, v, sl.getDayTime() / 24000L),
-                        Component.literal("Торговый реестр")));
+                        Component.translatable("create_villagetrade.registry.title")));
             }
         }
         return InteractionResultHolder.success(player.getItemInHand(hand));

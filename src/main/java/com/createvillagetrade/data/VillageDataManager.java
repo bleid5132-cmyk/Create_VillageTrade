@@ -217,13 +217,23 @@ public class VillageDataManager {
         data.setDirty();
     }
 
+    /** Ручная сдача (торговый пост, команда). */
     public static int deliver(ServerLevel level, VillageData v, TradeNeed need, int amount) {
+        return deliver(level, v, need, amount, DeliveryKind.NONE);
+    }
+
+    /**
+     * Этап 7.1: сдача с учётом способа доставки.
+     * Причал платит надбавку за караван/корабль, а морские поставки расширяют суточный лимит.
+     */
+    public static int deliver(ServerLevel level, VillageData v, TradeNeed need, int amount, DeliveryKind kind) {
         int space = Math.max(0, need.targetAmount - need.filledAmount);
         int taken = Math.min(amount, space);
         if (taken <= 0) return 0;
 
-        // 6.3: уровень процветания влияет на цену
-        double price = need.getCurrentPricePerItem() * v.getProsperityLevel().priceFactor();
+        double price = need.getCurrentPricePerItem()
+                * v.getProsperityLevel().priceFactor()
+                * kind.priceFactor();
         double earned = taken * price;
         need.filledAmount += taken;
 
@@ -232,7 +242,8 @@ public class VillageDataManager {
 
         need.fractionalEmeralds += earned;
         int whole = (int) Math.floor(need.fractionalEmeralds);
-        int remainingLimit = Math.max(0, dailyLimit(v) - v.emeraldsPaidToday);
+        int limit = (int) Math.round(dailyLimit(v) * kind.limitFactor());
+        int remainingLimit = Math.max(0, limit - v.emeraldsPaidToday);
         int payout = Math.min(whole, remainingLimit);
         need.fractionalEmeralds -= payout;
         v.emeraldsPaidToday += payout;
@@ -257,7 +268,6 @@ public class VillageDataManager {
         long day = level.getDayTime() / 24000L;
         if (v.xpDay != day) { v.xpDay = day; v.villagerXpToday.clear(); }
 
-        // 6.3: уровень процветания ускоряет опыт жителей
         v.xpRemainder += (taken / 20.0) * v.getProsperityLevel().xpFactor();
         int xpToGive = (int) Math.floor(v.xpRemainder);
         if (xpToGive <= 0) return;

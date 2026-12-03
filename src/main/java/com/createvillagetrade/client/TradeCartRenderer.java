@@ -15,12 +15,17 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Этап 7.2: рендер торговой повозки по собственным JSON-моделям.
- * Корпус — модель cart_body (открытый ящик на оглоблях), колёса — модель cart_wheel
- * (фасетный обод, спицы, ступица) в четырёх точках, с вращением при движении.
+ *
+ * ВАЖНО про масштаб: элементы JSON-модели заданы в единицах 1/16 блока, т.е. модель
+ * 16 юнитов длиной уже равна 1 блоку. Поэтому масштаб 0.125 даёт повозку длиной 2 блока
+ * (16 * 0.125 = 2), а не 0.115 «пикселя на блок».
  */
 public class TradeCartRenderer extends EntityRenderer<TradeCartEntity> {
-    /** 16 юнитов модели = 1.84 блока.**/
-    private static final float SCALE = 0.115F;
+    /** Масштаб модели: 16 юнитов = 1 блок, 0.125 = 2 блока в длину. */
+    private static final float SCALE = 0.125F;
+
+    /** Радиус колеса в юнитах модели (обод до 5 юнитов) → 0.625 блока. */
+    private static final float WHEEL_RADIUS = 0.625F;
 
     private final BlockRenderDispatcher dispatcher;
     private final BlockState body;
@@ -46,18 +51,20 @@ public class TradeCartRenderer extends EntityRenderer<TradeCartEntity> {
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-cart.getYRot()));
 
-        // корпус: модель построена в осях X 0..10, Y 3..11.5, Z 0..16 — центрируем
+        // Корпус: модель в осях X 0..10, Y 3..11.5, Z 0..16 — центрируем по X и Z.
         pose.pushPose();
         pose.scale(SCALE, SCALE, SCALE);
         pose.translate(-5.0F, 0.0F, -8.0F);
         dispatcher.renderSingleBlock(body, pose, buffers, packedLight, OverlayTexture.NO_OVERLAY);
         pose.popPose();
 
-        // колёса: модель центрирована в нуле, радиус обода ~4.4 юнита
-        wheelAt(pose, buffers, packedLight, -0.62F, 0.46F, -0.58F, spin);
-        wheelAt(pose, buffers, packedLight, 0.62F, 0.46F, -0.58F, spin);
-        wheelAt(pose, buffers, packedLight, -0.62F, 0.46F, 0.58F, spin);
-        wheelAt(pose, buffers, packedLight, 0.62F, 0.46F, 0.58F, spin);
+        // Колёса: по бокам от корпуса, по осям (z = ±3.5 юнита от центра).
+        float wheelX = 0.68F;
+        float wheelZ = 0.45F;
+        wheelAt(pose, buffers, packedLight, -wheelX, WHEEL_RADIUS, -wheelZ, spin);
+        wheelAt(pose, buffers, packedLight, wheelX, WHEEL_RADIUS, -wheelZ, spin);
+        wheelAt(pose, buffers, packedLight, -wheelX, WHEEL_RADIUS, wheelZ, spin);
+        wheelAt(pose, buffers, packedLight, wheelX, WHEEL_RADIUS, wheelZ, spin);
 
         pose.popPose();
     }

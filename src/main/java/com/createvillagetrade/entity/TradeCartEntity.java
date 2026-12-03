@@ -113,20 +113,6 @@ public class TradeCartEntity extends Entity implements Container {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        ContainerHelper.loadAllItems(tag, cargo, registryAccess());
-        if (tag.contains("targetX")) {
-            target = new BlockPos(tag.getInt("targetX"), tag.getInt("targetY"), tag.getInt("targetZ"));
-            startX = tag.getDouble("startX");
-            startZ = tag.getDouble("startZ");
-            startTick = tag.getLong("startTick");
-            totalTicks = tag.getInt("totalTicks");
-            moving = tag.getBoolean("moving");
-            parkTicks = tag.getInt("parkTicks");
-        }
-    }
-
-    @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         ContainerHelper.saveAllItems(tag, cargo, registryAccess());
         tag.putInt("targetX", target.getX());
@@ -138,6 +124,20 @@ public class TradeCartEntity extends Entity implements Container {
         tag.putInt("totalTicks", totalTicks);
         tag.putBoolean("moving", moving);
         tag.putInt("parkTicks", parkTicks);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        ContainerHelper.loadAllItems(tag, cargo, registryAccess());
+        if (tag.contains("targetX")) {
+            target = new BlockPos(tag.getInt("targetX"), tag.getInt("targetY"), tag.getInt("targetZ"));
+            startX = tag.getDouble("startX");
+            startZ = tag.getDouble("startZ");
+            startTick = tag.getLong("startTick");
+            totalTicks = tag.getInt("totalTicks");
+            moving = tag.getBoolean("moving");
+            parkTicks = tag.getInt("parkTicks");
+        }
     }
 
     // ----- Container -----

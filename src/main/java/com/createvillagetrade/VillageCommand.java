@@ -69,6 +69,7 @@ public class VillageCommand {
         }
         for (VillageData v : data.getVillages().values()) {
             StringBuilder sb = new StringBuilder(v.getBellPos().toShortString() + ": ");
+            sb.append("[").append(v.getProsperityLevel().displayName().getString()).append(", ").append(v.prosperity).append(")"] ");
             for (Map.Entry<VillagerProfession, Integer> e : v.getProfessionCounts().entrySet()) {
                 String id = String.valueOf(BuiltInRegistries.VILLAGER_PROFESSION.getKey(e.getKey()));
                 sb.append(id).append("=").append(e.getValue()).append(" ");
@@ -136,7 +137,7 @@ public class VillageCommand {
         for (TradeNeed n : v.getNeeds()) {
             int i = idx++;
             int pct = (int) Math.round(n.getFillRatio() * 100);
-            String price = String.format("%.3f", n.getCurrentPricePerItem());
+            String price = String.format("%.3f", n.getCurrentPricePerItem() * v.getProsperityLevel().priceFactor());
             String suffix = n.expireDay >= 0 ? "  [уходит]" : "";
             ctx.getSource().sendSuccess(() -> Component.literal(
                 i + ") " + n.itemId + "  " + n.filledAmount + "/" + n.targetAmount + " (" + pct + "%)  цена " + price + suffix), false);
@@ -144,7 +145,7 @@ public class VillageCommand {
         return 1;
     }
 
-    /** Этап 6.1: состояние процветания ближайшей деревни. */
+    /** 6.1/6.3: состояние процветания и бонусы ближайшей деревни. */
     private static int prosper(CommandContext<CommandSourceStack> ctx) {
         ServerLevel level = ctx.getSource().getLevel();
         BlockPos playerPos = BlockPos.containing(ctx.getSource().getPosition());
@@ -155,9 +156,11 @@ public class VillageCommand {
         }
         ProsperityLevel lvl = ProsperityLevel.fromPoints(v.prosperity);
         String levelName = lvl.displayName().getString();
+        String bonus = lvl.bonusText().getString();
         int points = v.prosperity;
         int threshold = lvl.getNextThreshold();
         int left = lvl.pointsToNext(points);
+        int limit = VillageDataManager.dailyLimit(v);
         ctx.getSource().sendSuccess(() -> Component.literal(
             "=== Процветание деревни " + v.getBellPos().toShortString() + " ==="), false);
         ctx.getSource().sendSuccess(() -> Component.literal(
@@ -168,6 +171,8 @@ public class VillageCommand {
             ctx.getSource().sendSuccess(() -> Component.literal(
                 "Прогресс: " + points + "/" + threshold + "   До следующего уровня: " + left + " очков"), false);
         }
+        ctx.getSource().sendSuccess(() -> Component.literal(bonus), false);
+        ctx.getSource().sendSuccess(() -> Component.literal("Суточный лимит изумрудов сейчас: " + limit), false);
         ctx.getSource().sendSuccess(() -> Component.literal(
             "Уровни: 0-99 бедная, 100-299 растущая, 300+ процветающая"), false);
         return 1;

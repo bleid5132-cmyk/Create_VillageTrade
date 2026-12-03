@@ -96,7 +96,8 @@ public class TradingPostBlockEntity extends BlockEntity {
     private void process(ServerLevel level) {
         VillageData v = findVillage(level);
         if (v == null) return;
-        if (v.emeraldsPaidToday >= Config.DAILY_EMERALD_LIMIT.get()) return;
+        // 6.3: лимит с бонусом уровня процветания
+        if (v.emeraldsPaidToday >= VillageDataManager.dailyLimit(v)) return;
 
         for (int slot = 0; slot < INPUT_SLOTS; slot++) {
             ItemStack stack = inventory.getStackInSlot(slot);
@@ -121,7 +122,7 @@ public class TradingPostBlockEntity extends BlockEntity {
 
             if (payout > 0) addEmeralds(payout);
 
-            if (v.emeraldsPaidToday >= Config.DAILY_EMERALD_LIMIT.get()) break;
+            if (v.emeraldsPaidToday >= VillageDataManager.dailyLimit(v)) break;
         }
     }
 

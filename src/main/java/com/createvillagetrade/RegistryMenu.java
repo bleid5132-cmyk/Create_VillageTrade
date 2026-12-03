@@ -12,7 +12,8 @@ import net.minecraft.world.item.ItemStack;
 
 public class RegistryMenu extends AbstractContainerMenu {
     public static final int MAX_NEEDS = 4;
-    public static final int DATA_SIZE = 1 + MAX_NEEDS * 5;
+    public static final int FIELDS = 7;
+    public static final int DATA_SIZE = 1 + MAX_NEEDS * FIELDS;
 
     private final ContainerData data;
 
@@ -20,8 +21,8 @@ public class RegistryMenu extends AbstractContainerMenu {
         this(id, inv, new SimpleContainerData(DATA_SIZE));
     }
 
-    public RegistryMenu(int id, Inventory inv, VillageData village) {
-        this(id, inv, makeData(village));
+    public RegistryMenu(int id, Inventory inv, VillageData village, long currentDay) {
+        this(id, inv, makeData(village, currentDay));
     }
 
     private RegistryMenu(int id, Inventory inv, ContainerData data) {
@@ -30,7 +31,7 @@ public class RegistryMenu extends AbstractContainerMenu {
         addDataSlots(data);
     }
 
-    private static ContainerData makeData(VillageData village) {
+    private static ContainerData makeData(VillageData village, long currentDay) {
         SimpleContainerData d = new SimpleContainerData(DATA_SIZE);
         if (village == null) { d.set(0, 0); return d; }
         int count = Math.min(MAX_NEEDS, village.getNeeds().size());
@@ -38,14 +39,19 @@ public class RegistryMenu extends AbstractContainerMenu {
         int i = 0;
         for (TradeNeed n : village.getNeeds()) {
             if (i >= count) break;
-            int base = 1 + i * 5;
+            int base = 1 + i * FIELDS;
             int itemId = BuiltInRegistries.ITEM.getId(BuiltInRegistries.ITEM.get(n.itemId));
             int profId = BuiltInRegistries.VILLAGER_PROFESSION.getId(BuiltInRegistries.VILLAGER_PROFESSION.get(n.professionId));
+            boolean grace = n.expireDay >= 0;
+            long days = grace ? (n.expireDay - currentDay) : (village.nextChangeDay - currentDay);
+            if (days < 0) days = 0;
             d.set(base, itemId);
             d.set(base + 1, n.filledAmount);
             d.set(base + 2, n.targetAmount);
             d.set(base + 3, (int) Math.round(n.getCurrentPricePerItem() * 1000.0));
             d.set(base + 4, profId);
+            d.set(base + 5, (int) days);
+            d.set(base + 6, grace ? 1 : 0);
             i++;
         }
         return d;

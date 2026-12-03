@@ -2,6 +2,7 @@
   "block.create_villagetrade.trading_post": "Trading Post",
   "block.create_villagetrade.delivery_point": "Trading Dock",
   "block.create_villagetrade.dispatch_point": "Trade Terminal",
+  "entity.create_villagetrade.trade_cart": "Trade Cart",
   "item.create_villagetrade.registry": "Trading Registry",
   "create_villagetrade.registry.title": "Trading Registry",
   "create_villagetrade.village.level": "Village level: %1$s (%2$s)",

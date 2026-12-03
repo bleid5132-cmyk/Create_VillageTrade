@@ -6,7 +6,10 @@ import com.createvillagetrade.block.DispatchPointBlock;
 import com.createvillagetrade.block.DispatchPointBlockEntity;
 import com.createvillagetrade.block.TradingPostBlock;
 import com.createvillagetrade.block.TradingPostBlockEntity;
+import com.createvillagetrade.entity.TradeCartEntity;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
@@ -31,6 +34,8 @@ public class ModContent {
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, VillageTrade.MOD_ID);
     public static final DeferredRegister<MenuType<?>> MENUS =
             DeferredRegister.create(Registries.MENU, VillageTrade.MOD_ID);
+    public static final DeferredRegister<EntityType<?>> ENTITIES =
+            DeferredRegister.create(Registries.ENTITY_TYPE, VillageTrade.MOD_ID);
 
     public static final DeferredBlock<TradingPostBlock> TRADING_POST =
             BLOCKS.register("trading_post", () -> new TradingPostBlock(
@@ -58,7 +63,7 @@ public class ModContent {
             BLOCK_ENTITIES.register("delivery_point",
                     () -> BlockEntityType.Builder.of(DeliveryPointBlockEntity::new, DELIVERY_POINT.get()).build(null));
 
-    /** Этап 7.13: торговый терминал (точка А, откуда уходят обозы). */
+    /** Этап 7.13: торговый терминал (точка А). */
     public static final DeferredBlock<DispatchPointBlock> DISPATCH_POINT =
             BLOCKS.register("dispatch_point", () -> new DispatchPointBlock(
                     BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.0f).noOcclusion()));
@@ -70,6 +75,14 @@ public class ModContent {
             BLOCK_ENTITIES.register("dispatch_point",
                     () -> BlockEntityType.Builder.of(DispatchPointBlockEntity::new, DISPATCH_POINT.get()).build(null));
 
+    /** Этап 7.2: торговая повозка. */
+    public static final DeferredHolder<EntityType<?>, EntityType<TradeCartEntity>> TRADE_CART =
+            ENTITIES.register("trade_cart", () -> EntityType.Builder
+                    .of(TradeCartEntity::new, MobCategory.MISC)
+                    .sized(1.6F, 1.4F)
+                    .clientTrackingRange(10)
+                    .build("trade_cart"));
+
     public static final DeferredHolder<MenuType<?>, MenuType<RegistryMenu>> REGISTRY_MENU =
             MENUS.register("registry", () -> new MenuType<>(RegistryMenu::new, FeatureFlags.VANILLA_SET));
 
@@ -78,6 +91,7 @@ public class ModContent {
         ITEMS.register(modEventBus);
         BLOCK_ENTITIES.register(modEventBus);
         MENUS.register(modEventBus);
+        ENTITIES.register(modEventBus);
     }
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {

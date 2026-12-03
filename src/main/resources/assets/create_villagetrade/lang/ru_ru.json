@@ -2,6 +2,7 @@
   "block.create_villagetrade.trading_post": "Торговый пост",
   "block.create_villagetrade.delivery_point": "Торговый причал",
   "block.create_villagetrade.dispatch_point": "Торговый терминал",
+  "entity.create_villagetrade.trade_cart": "Торговая повозка",
   "item.create_villagetrade.registry": "Торговый реестр",
   "create_villagetrade.registry.title": "Торговый реестр",
   "create_villagetrade.village.level": "Уровень деревни: %1$s (%2$s)",

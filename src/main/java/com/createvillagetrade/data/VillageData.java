@@ -27,6 +27,8 @@ public class VillageData {
     public Map<UUID, Integer> villagerXpToday = new HashMap<>();
     public long xpDay = -1;
 
+    public long nextChangeDay = -1;
+
     public VillageData(BlockPos bellPos) { this.bellPos = bellPos; }
 
     public BlockPos getBellPos() { return bellPos; }
@@ -78,6 +80,8 @@ public class VillageData {
             xpMap.putInt(e.getKey().toString(), e.getValue());
         }
         tag.put("villagerXpToday", xpMap);
+
+        tag.putLong("nextChangeDay", v.nextChangeDay);
         return tag;
     }
 
@@ -106,6 +110,8 @@ public class VillageData {
         for (String key : xpMap.getAllKeys()) {
             try { v.villagerXpToday.put(UUID.fromString(key), xpMap.getInt(key)); } catch (Exception ignored) {}
         }
+
+        v.nextChangeDay = tag.getLong("nextChangeDay");
         return v;
     }
 }

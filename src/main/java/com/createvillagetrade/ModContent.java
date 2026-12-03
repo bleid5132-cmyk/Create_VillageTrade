@@ -15,6 +15,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -82,6 +83,16 @@ public class ModContent {
                     .sized(1.6F, 1.4F)
                     .clientTrackingRange(10)
                     .build("trade_cart"));
+
+    /** Служебный блок-носитель модели корпуса повозки (не выдаётся игроку). */
+    public static final DeferredBlock<Block> CART_BODY =
+            BLOCKS.register("cart_body", () -> new Block(
+                    BlockBehaviour.Properties.of().noOcclusion().strength(1.0F)));
+
+    /** Служебный блок-носитель модели колеса повозки. */
+    public static final DeferredBlock<Block> CART_WHEEL =
+            BLOCKS.register("cart_wheel", () -> new Block(
+                    BlockBehaviour.Properties.of().noOcclusion().strength(1.0F)));
 
     public static final DeferredHolder<MenuType<?>, MenuType<RegistryMenu>> REGISTRY_MENU =
             MENUS.register("registry", () -> new MenuType<>(RegistryMenu::new, FeatureFlags.VANILLA_SET));

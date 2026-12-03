@@ -146,13 +146,17 @@ public class VillageDataManager {
             return;
         }
 
-        // какие именно товары сегодня истекают — у каждого свой срок
+        // у каждого товара свой срок: сменяем только те, у кого он истёк
         List<TradeNeed> due = new ArrayList<>();
         for (TradeNeed n : actives) if (day >= n.changeDay) due.add(n);
         if (due.isEmpty()) return;
 
         boolean massChange = RNG.nextInt(100) < 10;
-        changeNeeds(v, counts, massChange ? actives : due, day);
+        if (massChange) {
+            changeNeeds(v, counts, actives, day);
+        } else {
+            changeNeeds(v, counts, due, day);
+        }
         v.nextChangeDay = day + randomDays();
     }
 

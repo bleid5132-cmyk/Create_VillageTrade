@@ -9,10 +9,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * Окно торгового реестра в стиле Create: латунный корпус с фаской и заклёпками,
- * тёмное внутреннее поле, латунная табличка с заголовком.
- */
 public class RegistryScreen extends AbstractContainerScreen<RegistryMenu> {
     private static final int BRASS_TOP = 0xFFCBA45C;
     private static final int BRASS_BOTTOM = 0xFF8B6B2D;
@@ -34,6 +30,7 @@ public class RegistryScreen extends AbstractContainerScreen<RegistryMenu> {
     private static final int ICON_X = 10;
     private static final int TEXT_X = 30;
     private static final int PROSPERITY_Y = 120;
+    private static final int BONUS_Y = 132;
 
     public RegistryScreen(RegistryMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
@@ -44,7 +41,6 @@ public class RegistryScreen extends AbstractContainerScreen<RegistryMenu> {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
         super.render(g, mouseX, mouseY, partial);
-        // подсказка при наведении на иконку предмета
         int count = menu.lines();
         for (int i = 0; i < count; i++) {
             int ry = topPos + ROWS_Y + i * ROW_H;
@@ -61,10 +57,8 @@ public class RegistryScreen extends AbstractContainerScreen<RegistryMenu> {
         int x = leftPos, y = topPos;
         int x1 = x + imageWidth, y1 = y + imageHeight;
 
-        // тень под корпусом
         g.fill(x - 4, y - 4, x1 + 4, y1 + 4, 0x55000000);
 
-        // латунный корпус: вертикальный градиент + статичная «шероховатость»
         for (int i = 0; i < imageHeight; i += 2) {
             float t = (float) i / (float) imageHeight;
             g.fill(x, y + i, x1, Math.min(y1, y + i + 2), lerp(BRASS_TOP, BRASS_BOTTOM, t));
@@ -75,23 +69,19 @@ public class RegistryScreen extends AbstractContainerScreen<RegistryMenu> {
             g.fill(px, py, px + 1, py + 1, 0x14FFFFFF);
         }
 
-        // фаски: светлая сверху/слева, тёмная снизу/справа
         g.fill(x, y, x1, y + 2, BRASS_HILITE);
         g.fill(x, y, x + 2, y1, BRASS_HILITE);
         g.fill(x, y1 - 2, x1, y1, BRASS_SHADOW);
         g.fill(x1 - 2, y, x1, y1, BRASS_SHADOW);
 
-        // заклёпки по углам
         rivet(g, x + 4, y + 4);
         rivet(g, x1 - 8, y + 4);
         rivet(g, x + 4, y1 - 8);
         rivet(g, x1 - 8, y1 - 8);
 
-        // тёмное внутреннее поле
         g.fill(x + 7, y + 7, x1 - 7, y1 - 7, PANEL_EDGE);
         g.fill(x + 8, y + 8, x1 - 8, y1 - 8, PANEL_BG);
 
-        // латунная табличка под заголовок
         g.fill(x + 8, y + 8, x1 - 8, y + 26, BRASS_PLATE);
         g.fill(x + 8, y + 8, x1 - 8, y + 9, BRASS_HILITE);
         g.fill(x + 8, y + 25, x1 - 8, y + 26, BRASS_SHADOW);
@@ -109,7 +99,6 @@ public class RegistryScreen extends AbstractContainerScreen<RegistryMenu> {
                 ? Component.literal(prosper + "/" + threshold)
                 : Component.translatable("create_villagetrade.prosperity.max", prosper);
 
-        // разделитель под табличкой
         g.fill(10, 30, w - 10, 31, PANEL_EDGE);
         g.drawString(font, Component.translatable("create_villagetrade.village.level", level.displayName(), progress),
                 12, 34, TEXT_ACCENT, false);
@@ -135,7 +124,6 @@ public class RegistryScreen extends AbstractContainerScreen<RegistryMenu> {
                     + (grace ? "  [уходит, " + days + " дн.]" : "  [" + days + " дн.]");
             g.drawString(font, line, TEXT_X, ry + 4, grace ? TEXT_WARN : TEXT_BODY, false);
 
-            // полоска заполнения потребности
             int barX = TEXT_X;
             int barW = w - TEXT_X - 14;
             int barY = ry + 14;
@@ -144,9 +132,11 @@ public class RegistryScreen extends AbstractContainerScreen<RegistryMenu> {
             if (fillW > 0) g.fill(barX, barY, barX + fillW, barY + 2, grace ? TEXT_WARN : BRASS_TOP);
         }
 
-        // итоговая строка процветания
         g.drawString(font, Component.translatable("create_villagetrade.prosperity.line", prosper, level.displayName(), progress),
                 12, PROSPERITY_Y, TEXT_GOOD, false);
+
+        // Этап 6.3: что даёт текущий уровень
+        g.drawString(font, level.bonusText(), 12, BONUS_Y, TEXT_ACCENT, false);
     }
 
     private ItemStack stackAt(int index) {

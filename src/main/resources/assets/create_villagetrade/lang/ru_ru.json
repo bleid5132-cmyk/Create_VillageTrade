@@ -8,5 +8,7 @@
   "create_villagetrade.prosperity.growing": "растущая",
   "create_villagetrade.prosperity.prosperous": "процветающая",
   "create_villagetrade.prosperity.line": "Процветание: %1$s (%2$s) %3$s",
-  "create_villagetrade.prosperity.max": "%1$s (макс.)"
+  "create_villagetrade.prosperity.max": "%1$s (макс.)",
+  "create_villagetrade.prosperity.bonus": "Бонусы: %1$s потребностей, %2$s к ценам, %3$s к лимиту, %4$s к опыту",
+  "create_villagetrade.prosperity.bonus.none": "Бонусов нет — повышай уровень поставками"
 }

@@ -8,5 +8,7 @@
   "create_villagetrade.prosperity.growing": "growing",
   "create_villagetrade.prosperity.prosperous": "prosperous",
   "create_villagetrade.prosperity.line": "Prosperity: %1$s (%2$s) %3$s",
-  "create_villagetrade.prosperity.max": "%1$s (max)"
+  "create_villagetrade.prosperity.max": "%1$s (max)",
+  "create_villagetrade.prosperity.bonus": "Bonuses: %1$s needs, %2$s prices, %3$s limit, %4$s villager xp",
+  "create_villagetrade.prosperity.bonus.none": "No bonuses yet — deliver goods to level up"
 }

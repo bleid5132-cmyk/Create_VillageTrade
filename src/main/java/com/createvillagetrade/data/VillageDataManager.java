@@ -31,6 +31,8 @@ public class VillageDataManager {
     /** Этап 6.2: срок жизни товара — от 7 до 31 игрового дня, у каждого свой. */
     public static final int MIN_CHANGE_DAYS = 7;
     public static final int MAX_CHANGE_DAYS = 31;
+    /** Максимум активных потребностей (столько строк влезает в реестр). */
+    public static final int MAX_ACTIVE_NEEDS = 4;
 
     private static final Random RNG = new Random();
 
@@ -78,17 +80,24 @@ public class VillageDataManager {
         if (changed) data.setDirty();
     }
 
-    private static int needCount(int present) {
-        int n;
-        if (present <= 2) n = 1;
-        else if (present <= 5) n = 2;
-        else n = 3;
-        return Math.min(n, 4);
+    /** Сколько потребностей держать: зависит от числа профессий и уровня процветания (6.3). */
+    private static int needCount(int present, ProsperityLevel level) {
+        int base;
+        if (present <= 2) base = 1;
+        else if (present <= 5) base = 2;
+        else base = 3;
+        return Math.min(MAX_ACTIVE_NEEDS, base + level.needBonus());
     }
 
     /** 7..31 день включительно. */
     private static int randomDays() {
         return MIN_CHANGE_DAYS + RNG.nextInt(MAX_CHANGE_DAYS - MIN_CHANGE_DAYS + 1);
+    }
+
+    /** Суточный лимит изумрудов с бонусом уровня процветания (6.3). */
+    public static int dailyLimit(VillageData v) {
+        int base = Config.DAILY_EMERALD_LIMIT.get();
+        return (int) Math.round(base * v.getProsperityLevel().limitFactor());
     }
 
     private static List<VillagerProfession> sortedPresent(Map<VillagerProfession, Integer> counts) {
@@ -112,7 +121,6 @@ public class VillageDataManager {
             if (prof == null) continue;
             int villagers = counts.getOrDefault(prof, 0);
             n.targetAmount = n.baseAmount * Math.max(1, villagers);
-            // миграция старых сохранений: срок берём из общего nextChangeDay или рандомим
             if (n.changeDay < 0) {
                 n.changeDay = v.nextChangeDay > 0 ? v.nextChangeDay : day + randomDays();
             }
@@ -123,7 +131,7 @@ public class VillageDataManager {
 
         if (actives.isEmpty()) {
             v.getNeeds().clear();
-            int targetNeeds = needCount(present);
+            int targetNeeds = needCount(present, v.getProsperityLevel());
             int added = 0;
             for (VillagerProfession prof : sortedPresent(counts)) {
                 if (added >= targetNeeds) break;
@@ -214,7 +222,8 @@ public class VillageDataManager {
         int taken = Math.min(amount, space);
         if (taken <= 0) return 0;
 
-        double price = need.getCurrentPricePerItem();
+        // 6.3: уровень процветания влияет на цену
+        double price = need.getCurrentPricePerItem() * v.getProsperityLevel().priceFactor();
         double earned = taken * price;
         need.filledAmount += taken;
 
@@ -223,7 +232,7 @@ public class VillageDataManager {
 
         need.fractionalEmeralds += earned;
         int whole = (int) Math.floor(need.fractionalEmeralds);
-        int remainingLimit = Math.max(0, Config.DAILY_EMERALD_LIMIT.get() - v.emeraldsPaidToday);
+        int remainingLimit = Math.max(0, dailyLimit(v) - v.emeraldsPaidToday);
         int payout = Math.min(whole, remainingLimit);
         need.fractionalEmeralds -= payout;
         v.emeraldsPaidToday += payout;
@@ -248,7 +257,8 @@ public class VillageDataManager {
         long day = level.getDayTime() / 24000L;
         if (v.xpDay != day) { v.xpDay = day; v.villagerXpToday.clear(); }
 
-        v.xpRemainder += taken / 20.0;
+        // 6.3: уровень процветания ускоряет опыт жителей
+        v.xpRemainder += (taken / 20.0) * v.getProsperityLevel().xpFactor();
         int xpToGive = (int) Math.floor(v.xpRemainder);
         if (xpToGive <= 0) return;
         v.xpRemainder -= xpToGive;

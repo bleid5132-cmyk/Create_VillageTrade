@@ -11,6 +11,10 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
 
+/**
+ * Меню торгового реестра. Значения data-слотов пересчитываются из VillageData
+ * перед каждой рассылкой клиенту, поэтому окно обновляется в реальном времени.
+ */
 public class RegistryMenu extends AbstractContainerMenu {
     public static final int MAX_NEEDS = 4;
     public static final int FIELDS = 7;

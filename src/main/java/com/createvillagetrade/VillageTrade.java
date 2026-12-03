@@ -2,6 +2,7 @@ package com.createvillagetrade;
 
 import com.createvillagetrade.data.GoodsReloadListener;
 import com.createvillagetrade.data.VillageDataManager;
+import com.createvillagetrade.logistics.ShipmentManager;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -27,6 +28,7 @@ public class VillageTrade {
         NeoForge.EVENT_BUS.addListener(this::onAddReloadListeners);
         NeoForge.EVENT_BUS.addListener(VillageDataManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(RegistrySync::onServerTick);
+        NeoForge.EVENT_BUS.addListener(ShipmentManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(BellListener::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(TradePostListener::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(VillageCommand::register);

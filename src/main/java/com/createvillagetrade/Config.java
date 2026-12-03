@@ -14,6 +14,12 @@ public class Config {
     public static final ModConfigSpec.DoubleValue SHIP_BONUS;
     public static final ModConfigSpec.DoubleValue SHIP_LIMIT_FACTOR;
 
+    /** Этап 7.13: торговый терминал и обозы. */
+    public static final ModConfigSpec.IntValue DISPATCH_INTERVAL;
+    public static final ModConfigSpec.IntValue DISPATCH_MAX_ITEMS;
+    public static final ModConfigSpec.DoubleValue CART_SPEED;
+    public static final ModConfigSpec.IntValue CART_PARK_TICKS;
+
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
 
@@ -46,6 +52,26 @@ public class Config {
         SHIP_LIMIT_FACTOR = builder
                 .comment("Множитель суточного лимита для морских поставок (1.5 = +50%)")
                 .defineInRange("shipLimitFactor", 1.5, 1.0, 4.0);
+
+        builder.pop();
+
+        builder.comment("--- Торговый терминал и обозы (этап 7.13) ---").push("dispatch");
+
+        DISPATCH_INTERVAL = builder
+                .comment("Как часто терминал снаряжает обоз, в тиках (600 = 30 сек)")
+                .defineInRange("intervalTicks", 600, 20, 24000);
+
+        DISPATCH_MAX_ITEMS = builder
+                .comment("Сколько предметов уходит в один обоз")
+                .defineInRange("maxItems", 32, 1, 512);
+
+        CART_SPEED = builder
+                .comment("Скорость обоза, блоков за тик (0.35 ≈ 7 блоков/сек)")
+                .defineInRange("cartSpeed", 0.35, 0.02, 4.0);
+
+        CART_PARK_TICKS = builder
+                .comment("Сколько тиков тележка ждёт разгрузки у деревни")
+                .defineInRange("parkTicks", 100, 20, 6000);
 
         builder.pop();
 

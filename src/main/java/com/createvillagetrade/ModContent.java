@@ -2,6 +2,8 @@ package com.createvillagetrade;
 
 import com.createvillagetrade.block.DeliveryPointBlock;
 import com.createvillagetrade.block.DeliveryPointBlockEntity;
+import com.createvillagetrade.block.DispatchPointBlock;
+import com.createvillagetrade.block.DispatchPointBlockEntity;
 import com.createvillagetrade.block.TradingPostBlock;
 import com.createvillagetrade.block.TradingPostBlockEntity;
 import net.minecraft.core.registries.Registries;
@@ -44,7 +46,7 @@ public class ModContent {
             BLOCK_ENTITIES.register("trading_post",
                     () -> BlockEntityType.Builder.of(TradingPostBlockEntity::new, TRADING_POST.get()).build(null));
 
-    /** Этап 7.1: торговый причал. */
+    /** Этап 7.1: торговый причал (точка Б для транспорта). */
     public static final DeferredBlock<DeliveryPointBlock> DELIVERY_POINT =
             BLOCKS.register("delivery_point", () -> new DeliveryPointBlock(
                     BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.0f).noOcclusion()));
@@ -55,6 +57,18 @@ public class ModContent {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DeliveryPointBlockEntity>> DELIVERY_POINT_BE =
             BLOCK_ENTITIES.register("delivery_point",
                     () -> BlockEntityType.Builder.of(DeliveryPointBlockEntity::new, DELIVERY_POINT.get()).build(null));
+
+    /** Этап 7.13: торговый терминал (точка А, откуда уходят обозы). */
+    public static final DeferredBlock<DispatchPointBlock> DISPATCH_POINT =
+            BLOCKS.register("dispatch_point", () -> new DispatchPointBlock(
+                    BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.0f).noOcclusion()));
+
+    public static final DeferredItem<BlockItem> DISPATCH_POINT_ITEM =
+            ITEMS.register("dispatch_point", () -> new BlockItem(DISPATCH_POINT.get(), new Item.Properties()));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DispatchPointBlockEntity>> DISPATCH_POINT_BE =
+            BLOCK_ENTITIES.register("dispatch_point",
+                    () -> BlockEntityType.Builder.of(DispatchPointBlockEntity::new, DISPATCH_POINT.get()).build(null));
 
     public static final DeferredHolder<MenuType<?>, MenuType<RegistryMenu>> REGISTRY_MENU =
             MENUS.register("registry", () -> new MenuType<>(RegistryMenu::new, FeatureFlags.VANILLA_SET));
@@ -71,12 +85,15 @@ public class ModContent {
                 (be, side) -> be.getItemHandler());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, DELIVERY_POINT_BE.get(),
                 (be, side) -> be.getEmeralds());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, DISPATCH_POINT_BE.get(),
+                (be, side) -> be.getInventory());
     }
 
     public static void onBuildCreativeTabs(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(TRADING_POST_ITEM.get());
             event.accept(DELIVERY_POINT_ITEM.get());
+            event.accept(DISPATCH_POINT_ITEM.get());
             event.accept(REGISTRY.get());
         }
     }

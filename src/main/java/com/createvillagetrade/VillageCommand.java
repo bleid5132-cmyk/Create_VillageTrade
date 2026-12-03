@@ -69,7 +69,7 @@ public class VillageCommand {
         }
         for (VillageData v : data.getVillages().values()) {
             StringBuilder sb = new StringBuilder(v.getBellPos().toShortString() + ": ");
-            sb.append("[").append(v.getProsperityLevel().displayName().getString()).append(", ").append(v.prosperity).append(")"] ");
+            sb.append("[").append(v.getProsperityLevel().displayName().getString()).append(", ").append(v.prosperity).append("] ");
             for (Map.Entry<VillagerProfession, Integer> e : v.getProfessionCounts().entrySet()) {
                 String id = String.valueOf(BuiltInRegistries.VILLAGER_PROFESSION.getKey(e.getKey()));
                 sb.append(id).append("=").append(e.getValue()).append(" ");

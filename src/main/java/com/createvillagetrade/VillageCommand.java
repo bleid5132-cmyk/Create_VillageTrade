@@ -41,6 +41,7 @@ public class VillageCommand {
                 .then(Commands.literal("scan").executes(VillageCommand::scan))
                 .then(Commands.literal("needs").executes(VillageCommand::needs))
                 .then(Commands.literal("post").executes(VillageCommand::post))
+                .then(Commands.literal("change").executes(VillageCommand::change))
                 .then(Commands.literal("deliver")
                     .then(Commands.argument("amount", IntegerArgumentType.integer(1))
                         .executes(VillageCommand::deliver)))
@@ -85,9 +86,7 @@ public class VillageCommand {
 
         if (!villagers.isEmpty()) {
             double sx = 0, sy = 0, sz = 0;
-            for (Villager v : villagers) {
-                sx += v.getX(); sy += v.getY(); sz += v.getZ();
-            }
+            for (Villager v : villagers) { sx += v.getX(); sy += v.getY(); sz += v.getZ(); }
             BlockPos center = BlockPos.containing(sx / villagers.size(), sy / villagers.size(), sz / villagers.size());
             VillageDataManager.registerVillage(level, center);
             ctx.getSource().sendSuccess(() -> Component.literal("Village registered, center " + center.toShortString()), false);
@@ -131,16 +130,14 @@ public class VillageCommand {
             return 0;
         }
         ctx.getSource().sendSuccess(() -> Component.literal("=== Потребности деревни " + v.getBellPos().toShortString() + " ==="), false);
-        if (v.getNeeds().isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal("(нет — подожди 10 сек. обновления)"), false);
-        }
         int idx = 0;
         for (TradeNeed n : v.getNeeds()) {
             int i = idx++;
             int pct = (int) Math.round(n.getFillRatio() * 100);
             String price = String.format("%.3f", n.getCurrentPricePerItem());
+            String suffix = n.expireDay >= 0 ? "  [уходит]" : "";
             ctx.getSource().sendSuccess(() -> Component.literal(
-                i + ") " + n.itemId + "  " + n.filledAmount + "/" + n.targetAmount + " (" + pct + "%)  цена " + price + " изум./шт"), false);
+                i + ") " + n.itemId + "  " + n.filledAmount + "/" + n.targetAmount + " (" + pct + "%)  цена " + price + suffix), false);
         }
         return 1;
     }
@@ -159,27 +156,19 @@ public class VillageCommand {
         BlockPos target = bhr.getBlockPos();
         BlockState state = level.getBlockState(target);
         String id = String.valueOf(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
-        ctx.getSource().sendSuccess(() -> Component.literal("Смотришь на блок: " + id + " @ " + target.toShortString()), false);
-
-        boolean isOurs = state.getBlock() == ModContent.TRADING_POST.get()
-                || id.equals("create_villagetrade:trading_post");
+        boolean isOurs = state.getBlock() == ModContent.TRADING_POST.get() || id.equals("create_villagetrade:trading_post");
         if (!isOurs) {
             ctx.getSource().sendSuccess(() -> Component.literal("Это НЕ торговый пост, а " + id), false);
             return 0;
         }
         BlockEntity be = level.getBlockEntity(target);
-        if (be == null) {
-            ctx.getSource().sendSuccess(() -> Component.literal("У блока НЕТ block entity (BE = NULL)"), false);
-            return 0;
-        }
-        ctx.getSource().sendSuccess(() -> Component.literal("BlockEntity = " + be.getClass().getName()), false);
         if (!(be instanceof TradingPostBlockEntity tbe)) {
-            ctx.getSource().sendSuccess(() -> Component.literal("BE чужого типа"), false);
+            ctx.getSource().sendSuccess(() -> Component.literal("BlockEntity отсутствует/не тот"), false);
             return 0;
         }
         VillageData v = tbe.findVillage(level);
         if (v == null) {
-            ctx.getSource().sendSuccess(() -> Component.literal("НЕ привязан к деревне (радиус 96)"), false);
+            ctx.getSource().sendSuccess(() -> Component.literal("НЕ привязан к деревне"), false);
             return 0;
         }
         ctx.getSource().sendSuccess(() -> Component.literal("Привязан к деревне: " + v.getBellPos().toShortString()), false);
@@ -187,8 +176,22 @@ public class VillageCommand {
         for (TradeNeed n : v.getNeeds()) {
             int i = idx++;
             int pct = (int) Math.round(n.getFillRatio() * 100);
-            ctx.getSource().sendSuccess(() -> Component.literal("  " + i + ") " + n.itemId + "  " + n.filledAmount + "/" + n.targetAmount + " (" + pct + "%)"), false);
+            ctx.getSource().sendSuccess(() -> Component.literal("  " + i + ") " + n.itemId + " " + n.filledAmount + "/" + n.targetAmount + " (" + pct + "%)"), false);
         }
+        return 1;
+    }
+
+    private static int change(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel level = ctx.getSource().getLevel();
+        BlockPos playerPos = BlockPos.containing(ctx.getSource().getPosition());
+        VillageData v = findNearestVillage(level, playerPos);
+        if (v == null) {
+            ctx.getSource().sendSuccess(() -> Component.literal("Деревня не найдена — сначала /villagetrade scan"), false);
+            return 0;
+        }
+        long day = level.getDayTime() / 24000L;
+        VillageDataManager.forceChange(level, v, day);
+        ctx.getSource().sendSuccess(() -> Component.literal("Товары деревни изменены (принудительно). Смотри /villagetrade needs"), false);
         return 1;
     }
 

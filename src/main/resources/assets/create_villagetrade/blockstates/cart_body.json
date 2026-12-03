@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "create_villagetrade:block/cart_body" }
+  }
+}

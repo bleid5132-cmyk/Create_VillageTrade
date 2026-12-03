@@ -8,37 +8,31 @@ import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Этап 7.2: вид торговой повозки.
- * Собирается из блоков: деревянный корпус, 4 катящихся колеса, большие шестерни по бортам,
- * медные трубы и дымоход. Детали берутся из Create, если он есть; иначе — ванильный фолбэк.
+ * Этап 7.2: модель торговой повозки — открытый деревянный ящик на четырёх колёсах:
+ * каменный обод (cobbled deepslate), деревянные спицы крестом, тёмная ступица,
+ * продольные балки-оглобли и деревянные оси. Колёса крутятся при движении.
  */
 public class TradeCartRenderer extends EntityRenderer<TradeCartEntity> {
+    private static final float RING_RADIUS = 0.40F;
+    private static final int RING_SEGMENTS = 12;
+
     private final BlockRenderDispatcher dispatcher;
 
-    private final BlockState body = Blocks.OAK_PLANKS.defaultBlockState();
-    private final BlockState frame = Blocks.DARK_OAK_PLANKS.defaultBlockState();
-    private final BlockState copper = state("create:copper_casing", Blocks.COPPER_BLOCK.defaultBlockState());
-    private final BlockState pipe = state("create:fluid_pipe", Blocks.COPPER_BLOCK.defaultBlockState());
-    private final BlockState bigCog = state("create:large_cogwheel", Blocks.DARK_OAK_PLANKS.defaultBlockState());
-    private final BlockState wheel = state("create:cogwheel", Blocks.OAK_PLANKS.defaultBlockState());
+    private final BlockState planks = Blocks.OAK_PLANKS.defaultBlockState();
+    private final BlockState darkWood = Blocks.DARK_OAK_PLANKS.defaultBlockState();
+    private final BlockState tyre = Blocks.COBBLED_DEEPSLATE.defaultBlockState();
+    private final BlockState spoke = Blocks.STRIPPED_OAK_LOG.defaultBlockState();
+    private final BlockState hub = Blocks.DEEPSLATE.defaultBlockState();
 
     public TradeCartRenderer(EntityRendererProvider.Context context) {
         super(context);
         this.dispatcher = context.getBlockRenderDispatcher();
-    }
-
-    private static BlockState state(String id, BlockState fallback) {
-        Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id));
-        if (block == null || block == Blocks.AIR) return fallback;
-        return block.defaultBlockState();
     }
 
     @Override
@@ -49,70 +43,76 @@ public class TradeCartRenderer extends EntityRenderer<TradeCartEntity> {
     @Override
     public void render(TradeCartEntity cart, float entityYaw, float partialTick, PoseStack pose,
                        MultiBufferSource buffers, int packedLight) {
-        float spin = (cart.tickCount + partialTick) * 22.0F;
+        float spin = (cart.tickCount + partialTick) * 16.0F;
 
-        // корпус и рама
-        part(pose, buffers, packedLight, body, 0.0F, 0.95F, 0.0F, 1.25F, 0.72F, 0.85F);
-        part(pose, buffers, packedLight, frame, 0.0F, 0.58F, 0.0F, 1.35F, 0.14F, 0.95F);
-        part(pose, buffers, packedLight, frame, 0.0F, 1.32F, 0.0F, 1.30F, 0.10F, 0.90F);
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(-cart.getYRot()));
 
-        // четыре катящихся колеса
-        wheelPart(pose, buffers, packedLight, -0.62F, 0.38F, 0.46F, spin);
-        wheelPart(pose, buffers, packedLight, 0.62F, 0.38F, 0.46F, spin);
-        wheelPart(pose, buffers, packedLight, -0.62F, 0.38F, -0.46F, spin);
-        wheelPart(pose, buffers, packedLight, 0.62F, 0.38F, -0.46F, spin);
+        // днище ящика
+        cube(pose, buffers, packedLight, planks, 0.0F, 0.68F, 0.0F, 1.12F, 0.12F, 1.70F);
 
-        // большие шестерни по левому борту
-        sideCogPart(pose, buffers, packedLight, -0.70F, 1.00F, 0.18F);
-        sideCogPart(pose, buffers, packedLight, -0.70F, 1.00F, -0.32F);
+        // продольные стенки (вдоль Z)
+        cube(pose, buffers, packedLight, planks, -0.56F, 1.00F, 0.0F, 0.12F, 0.54F, 1.70F);
+        cube(pose, buffers, packedLight, planks, 0.56F, 1.00F, 0.0F, 0.12F, 0.54F, 1.70F);
 
-        // медные трубы и дымоход сверху
-        pipePart(pose, buffers, packedLight, 0.36F, 1.52F, 0.22F, 1.15F);
-        pipePart(pose, buffers, packedLight, 0.36F, 1.52F, -0.06F, 1.15F);
-        pipePart(pose, buffers, packedLight, 0.16F, 1.42F, 0.08F, 0.0F);
-        part(pose, buffers, packedLight, copper, 0.36F, 1.30F, 0.08F, 0.30F, 0.22F, 0.50F);
-        pipePart(pose, buffers, packedLight, 0.36F, 1.85F, 0.08F, 1.9F);
+        // торцевые стенки (вдоль X)
+        cube(pose, buffers, packedLight, planks, 0.0F, 1.00F, -0.85F, 1.12F, 0.54F, 0.12F);
+        cube(pose, buffers, packedLight, planks, 0.0F, 1.00F, 0.85F, 1.12F, 0.54F, 0.12F);
+
+        // угловые стойки
+        for (float sx : new float[]{-0.56F, 0.56F}) {
+            for (float sz : new float[]{-0.85F, 0.85F}) {
+                cube(pose, buffers, packedLight, darkWood, sx, 1.00F, sz, 0.18F, 0.64F, 0.18F);
+            }
+        }
+
+        // продольные балки-оглобли по бокам
+        cube(pose, buffers, packedLight, darkWood, -0.66F, 0.50F, 0.0F, 0.14F, 0.14F, 1.92F);
+        cube(pose, buffers, packedLight, darkWood, 0.66F, 0.50F, 0.0F, 0.14F, 0.14F, 1.92F);
+
+        // оси
+        cube(pose, buffers, packedLight, darkWood, 0.0F, 0.45F, -0.60F, 1.34F, 0.10F, 0.10F);
+        cube(pose, buffers, packedLight, darkWood, 0.0F, 0.45F, 0.60F, 1.34F, 0.10F, 0.10F);
+
+        // четыре колеса
+        wheel(pose, buffers, packedLight, -0.68F, 0.45F, -0.60F, spin);
+        wheel(pose, buffers, packedLight, 0.68F, 0.45F, -0.60F, spin);
+        wheel(pose, buffers, packedLight, -0.68F, 0.45F, 0.60F, spin);
+        wheel(pose, buffers, packedLight, 0.68F, 0.45F, 0.60F, spin);
+
+        pose.popPose();
     }
 
-    private void part(PoseStack pose, MultiBufferSource buffers, int light, BlockState state,
+    private void wheel(PoseStack pose, MultiBufferSource buffers, int light, float x, float y, float z, float spin) {
+        pose.pushPose();
+        pose.translate(x, y, z);
+        pose.mulPose(Axis.XP.rotationDegrees(spin));
+
+        // каменный обод из сегментов
+        for (int i = 0; i < RING_SEGMENTS; i++) {
+            double ang = Math.PI * 2.0 * i / RING_SEGMENTS;
+            float py = (float) (Math.cos(ang) * RING_RADIUS);
+            float pz = (float) (Math.sin(ang) * RING_RADIUS);
+            cube(pose, buffers, light, tyre, 0.0F, py, pz, 0.22F, 0.28F, 0.28F);
+        }
+
+        // деревянные спицы крестом
+        cube(pose, buffers, light, spoke, 0.0F, 0.0F, 0.0F, 0.14F, 0.64F, 0.10F);
+        cube(pose, buffers, light, spoke, 0.0F, 0.0F, 0.0F, 0.14F, 0.10F, 0.64F);
+
+        // ступица
+        cube(pose, buffers, light, hub, 0.0F, 0.0F, 0.0F, 0.28F, 0.22F, 0.22F);
+
+        pose.popPose();
+    }
+
+    private void cube(PoseStack pose, MultiBufferSource buffers, int light, BlockState state,
                       float x, float y, float z, float sx, float sy, float sz) {
         pose.pushPose();
         pose.translate(x, y, z);
         pose.scale(sx, sy, sz);
         pose.translate(-0.5F, -0.5F, -0.5F);
         dispatcher.renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY);
-        pose.popPose();
-    }
-
-    private void wheelPart(PoseStack pose, MultiBufferSource buffers, int light,
-                           float x, float y, float z, float spin) {
-        pose.pushPose();
-        pose.translate(x, y, z);
-        pose.mulPose(Axis.ZP.rotationDegrees(90.0F));
-        pose.mulPose(Axis.YP.rotationDegrees(spin));
-        pose.scale(0.62F, 0.62F, 0.62F);
-        pose.translate(-0.5F, -0.5F, -0.5F);
-        dispatcher.renderSingleBlock(wheel, pose, buffers, light, OverlayTexture.NO_OVERLAY);
-        pose.popPose();
-    }
-
-    private void sideCogPart(PoseStack pose, MultiBufferSource buffers, int light, float x, float y, float z) {
-        pose.pushPose();
-        pose.translate(x, y, z);
-        pose.mulPose(Axis.YP.rotationDegrees(90.0F));
-        pose.scale(1.0F, 1.0F, 1.0F);
-        pose.translate(-0.5F, -0.5F, -0.5F);
-        dispatcher.renderSingleBlock(bigCog, pose, buffers, light, OverlayTexture.NO_OVERLAY);
-        pose.popPose();
-    }
-
-    private void pipePart(PoseStack pose, MultiBufferSource buffers, int light,
-                          float x, float y, float z, float scaleY) {
-        pose.pushPose();
-        pose.translate(x, y, z);
-        pose.scale(0.34F, Math.max(0.12F, scaleY * 0.34F), 0.34F);
-        pose.translate(-0.5F, -0.5F, -0.5F);
-        dispatcher.renderSingleBlock(pipe, pose, buffers, light, OverlayTexture.NO_OVERLAY);
         pose.popPose();
     }
 }

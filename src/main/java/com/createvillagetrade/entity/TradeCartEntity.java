@@ -17,7 +17,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * Этап 7.2: торговая повозка — едет от терминала (точка А) к деревне (точка Б).
- * Внутри — груз (27 слотов), сама держит маршрут, по прибытии стоит и ждёт разгрузки причалом.
+ * Внутри — груз (27 слотов), сама держит маршрут и разворачивается по курсу,
+ * по прибытии стоит и ждёт разгрузки причалом.
  */
 public class TradeCartEntity extends Entity implements Container {
     public static final int SLOTS = 27;
@@ -76,12 +77,18 @@ public class TradeCartEntity extends Entity implements Container {
 
         long now = level().getGameTime();
         double t = Math.min(1.0, (double) (now - startTick) / (double) totalTicks);
-        double x = startX + ((target.getX() + 0.5) - startX) * t;
-        double z = startZ + ((target.getZ() + 0.5) - startZ) * t;
+        double spaceX = (target.getX() + 0.5) - startX;
+        double spaceZ = (target.getZ() + 0.5) - startZ;
+        double x = startX + spaceX * t;
+        double z = startZ + spaceZ * t;
         int top = level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (int) Math.floor(x), (int) Math.floor(z));
         setPos(x, top + 0.2, z);
         setDeltaMovement(0, 0, 0);
+
+        float yaw = (float) Math.toDegrees(Math.atan2(spaceX, spaceZ));
+        setYRot(yaw);
+        yRotO = yaw;
 
         if (t >= 1.0) {
             moving = false;

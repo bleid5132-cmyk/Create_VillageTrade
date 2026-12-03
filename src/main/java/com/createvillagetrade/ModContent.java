@@ -80,7 +80,7 @@ public class ModContent {
     public static final DeferredHolder<EntityType<?>, EntityType<TradeCartEntity>> TRADE_CART =
             ENTITIES.register("trade_cart", () -> EntityType.Builder
                     .<TradeCartEntity>of(TradeCartEntity::new, MobCategory.MISC)
-                    .sized(1.6F, 1.4F)
+                    .sized(2.2F, 1.6F)
                     .clientTrackingRange(10)
                     .build("trade_cart"));
 

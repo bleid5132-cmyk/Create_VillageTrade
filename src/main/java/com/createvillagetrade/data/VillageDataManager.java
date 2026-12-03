@@ -28,10 +28,6 @@ import java.util.UUID;
 public class VillageDataManager {
     public static final int SCAN_RADIUS = 48;
     public static final int UPDATE_INTERVAL_TICKS = 200;
-    /** Этап 6.2: срок жизни товара — от 7 до 31 игрового дня, у каждого свой. */
-    public static final int MIN_CHANGE_DAYS = 7;
-    public static final int MAX_CHANGE_DAYS = 31;
-
     private static final Random RNG = new Random();
 
     private record Cand(VillagerProfession prof, TradeGood good) {}
@@ -86,10 +82,7 @@ public class VillageDataManager {
         return Math.min(n, 4);
     }
 
-    /** 7..31 день включительно. */
-    private static int randomDays() {
-        return MIN_CHANGE_DAYS + RNG.nextInt(MAX_CHANGE_DAYS - MIN_CHANGE_DAYS + 1);
-    }
+    private static int randomDays() { return 10 + RNG.nextInt(16); }
 
     private static List<VillagerProfession> sortedPresent(Map<VillagerProfession, Integer> counts) {
         List<VillagerProfession> profs = new ArrayList<>();
@@ -112,16 +105,12 @@ public class VillageDataManager {
             if (prof == null) continue;
             int villagers = counts.getOrDefault(prof, 0);
             n.targetAmount = n.baseAmount * Math.max(1, villagers);
-            // миграция старых сохранений: срок берём из общего nextChangeDay или рандомим
-            if (n.changeDay < 0) {
-                n.changeDay = v.nextChangeDay > 0 ? v.nextChangeDay : day + randomDays();
-            }
         }
 
-        List<TradeNeed> actives = new ArrayList<>();
-        for (TradeNeed n : v.getNeeds()) if (n.expireDay < 0) actives.add(n);
+        long activeCount = 0;
+        for (TradeNeed n : v.getNeeds()) if (n.expireDay < 0) activeCount++;
 
-        if (actives.isEmpty()) {
+        if (activeCount == 0) {
             v.getNeeds().clear();
             int targetNeeds = needCount(present);
             int added = 0;
@@ -137,30 +126,22 @@ public class VillageDataManager {
                 for (TradeNeed s : v.getNeeds()) if (s.itemId.equals(itemId)) { dup = true; break; }
                 if (dup) continue;
                 int villagers = counts.getOrDefault(prof, 0);
-                TradeNeed fresh = new TradeNeed(profId, itemId, good.baseAmount(), good.emeraldPerItem(), good.baseAmount() * Math.max(1, villagers));
-                fresh.changeDay = day + randomDays();
-                v.getNeeds().add(fresh);
+                v.getNeeds().add(new TradeNeed(profId, itemId, good.baseAmount(), good.emeraldPerItem(), good.baseAmount() * Math.max(1, villagers)));
                 added++;
             }
             v.nextChangeDay = day + randomDays();
             return;
         }
 
-        // у каждого товара свой срок: сменяем только те, у кого он истёк
-        List<TradeNeed> due = new ArrayList<>();
-        for (TradeNeed n : actives) if (day >= n.changeDay) due.add(n);
-        if (due.isEmpty()) return;
+        if (v.nextChangeDay < 0) v.nextChangeDay = day + randomDays();
+        if (day < v.nextChangeDay) return;
 
-        boolean massChange = RNG.nextInt(100) < 10;
-        if (massChange) {
-            changeNeeds(v, counts, actives, day);
-        } else {
-            changeNeeds(v, counts, due, day);
-        }
+        boolean changeAll = RNG.nextInt(100) < 10;
+        changeNeeds(v, counts, changeAll, day);
         v.nextChangeDay = day + randomDays();
     }
 
-    private static void changeNeeds(VillageData v, Map<VillagerProfession, Integer> counts, List<TradeNeed> toChange, long day) {
+    private static void changeNeeds(VillageData v, Map<VillagerProfession, Integer> counts, boolean changeAll, long day) {
         List<ResourceLocation> used = new ArrayList<>();
         for (TradeNeed n : v.getNeeds()) used.add(n.itemId);
 
@@ -176,7 +157,15 @@ public class VillageDataManager {
                 if (!dup) candidates.add(new Cand(prof, g));
             }
         }
-        if (candidates.isEmpty() || toChange.isEmpty()) return;
+        if (candidates.isEmpty()) return;
+
+        List<TradeNeed> actives = new ArrayList<>();
+        for (TradeNeed n : v.getNeeds()) if (n.expireDay < 0) actives.add(n);
+        if (actives.isEmpty()) return;
+
+        List<TradeNeed> toChange = new ArrayList<>();
+        if (changeAll) toChange.addAll(actives);
+        else toChange.add(actives.get(RNG.nextInt(actives.size())));
 
         for (TradeNeed old : toChange) {
             if (candidates.isEmpty()) break;
@@ -186,16 +175,13 @@ public class VillageDataManager {
             if (profId == null || itemId == null) continue;
             int villagers = counts.getOrDefault(pick.prof(), 0);
             TradeNeed fresh = new TradeNeed(profId, itemId, pick.good().baseAmount(), pick.good().emeraldPerItem(), pick.good().baseAmount() * Math.max(1, villagers));
-            fresh.changeDay = day + randomDays();
             old.expireDay = day + 1;
             v.getNeeds().add(fresh);
         }
     }
 
     public static void forceChange(ServerLevel level, VillageData v, long day) {
-        List<TradeNeed> actives = new ArrayList<>();
-        for (TradeNeed n : v.getNeeds()) if (n.expireDay < 0) actives.add(n);
-        changeNeeds(v, v.getProfessionCounts(), actives, day);
+        changeNeeds(v, v.getProfessionCounts(), false, day);
         v.nextChangeDay = day + randomDays();
         VillageWorldData.get(level).setDirty();
     }
@@ -235,7 +221,6 @@ public class VillageDataManager {
         return payout;
     }
 
-    /** Этап 6.1: процветание копится за выданные изумруды. */
     private static void awardProsperity(VillageData v, int payout) {
         if (payout <= 0) return;
         double perEmerald = Config.PROSPERITY_PER_EMERALD.get();

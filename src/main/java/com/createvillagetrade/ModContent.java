@@ -78,7 +78,7 @@ public class ModContent {
     /** Этап 7.2: торговая повозка. */
     public static final DeferredHolder<EntityType<?>, EntityType<TradeCartEntity>> TRADE_CART =
             ENTITIES.register("trade_cart", () -> EntityType.Builder
-                    .of(TradeCartEntity::new, MobCategory.MISC)
+                    .<TradeCartEntity>of(TradeCartEntity::new, MobCategory.MISC)
                     .sized(1.6F, 1.4F)
                     .clientTrackingRange(10)
                     .build("trade_cart"));

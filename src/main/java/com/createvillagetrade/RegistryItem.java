@@ -26,7 +26,7 @@ public class RegistryItem extends Item {
                 sp.displayClientMessage(Component.literal("Рядом нет зарегистрированной деревни — сначала /villagetrade scan"), false);
             } else {
                 sp.openMenu(new SimpleMenuProvider(
-                        (id, inv, p) -> new RegistryMenu(id, inv, v, sl),
+                        (id, inv, p) -> new RegistryMenu(id, inv, v, sl.getDayTime() / 24000L),
                         Component.translatable("create_villagetrade.registry.title")));
             }
         }

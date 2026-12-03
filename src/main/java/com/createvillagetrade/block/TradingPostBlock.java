@@ -48,7 +48,7 @@ public class TradingPostBlock extends BaseEntityBlock {
         return createTickerHelper(type, ModContent.TRADING_POST_BE.get(), TradingPostBlockEntity::serverTick);
     }
 
-    /** Этап 6.1: ПКМ пустой рукой по торговому посту открывает реестр его деревни (с уровнем процветания). */
+    /** ПКМ пустой рукой по торговому посту открывает реестр его деревни (с уровнем процветания). */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level instanceof ServerLevel sl && player instanceof ServerPlayer sp
@@ -58,7 +58,7 @@ public class TradingPostBlock extends BaseEntityBlock {
                 sp.displayClientMessage(Component.translatable("create_villagetrade.msg.no_village"), false);
             } else {
                 sp.openMenu(new SimpleMenuProvider(
-                        (id, inv, p) -> new RegistryMenu(id, inv, v, sl.getDayTime() / 24000L),
+                        (id, inv, p) -> new RegistryMenu(id, inv, v, sl),
                         Component.translatable("create_villagetrade.registry.title")));
             }
             return InteractionResult.CONSUME;

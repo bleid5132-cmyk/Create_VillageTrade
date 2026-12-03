@@ -22,11 +22,15 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Random;
 import java.util.UUID;
 
 public class VillageDataManager {
     public static final int SCAN_RADIUS = 48;
     public static final int UPDATE_INTERVAL_TICKS = 200;
+    private static final Random RNG = new Random();
+
+    private record Cand(VillagerProfession prof, TradeGood good) {}
 
     private static int counter = 0;
 
@@ -63,7 +67,7 @@ public class VillageDataManager {
                 changed = true;
             }
 
-            refreshNeeds(v);
+            refreshNeeds(v, day);
             changed = true;
         }
 
@@ -78,45 +82,108 @@ public class VillageDataManager {
         return Math.min(n, 4);
     }
 
-    private static void refreshNeeds(VillageData v) {
-        Map<VillagerProfession, Integer> counts = v.getProfessionCounts();
-        int present = 0;
-        for (int c : counts.values()) if (c > 0) present++;
-        int targetNeeds = needCount(present);
+    private static int randomDays() { return 10 + RNG.nextInt(16); }
 
+    private static List<VillagerProfession> sortedPresent(Map<VillagerProfession, Integer> counts) {
         List<VillagerProfession> profs = new ArrayList<>();
         for (Map.Entry<VillagerProfession, Integer> e : counts.entrySet()) {
             if (e.getValue() > 0) profs.add(e.getKey());
         }
         profs.sort(Comparator.comparing((VillagerProfession p) -> String.valueOf(BuiltInRegistries.VILLAGER_PROFESSION.getKey(p))));
+        return profs;
+    }
 
-        List<TradeNeed> selected = new ArrayList<>();
-        for (VillagerProfession prof : profs) {
-            if (selected.size() >= targetNeeds) break;
-            List<TradeGood> goods = VillageTrade.goods().getGoods(prof);
-            if (goods.isEmpty()) continue;
-            TradeGood good = goods.get(0);
-            ResourceLocation profId = BuiltInRegistries.VILLAGER_PROFESSION.getKey(prof);
-            ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(good.item());
-            if (profId == null || itemId == null) continue;
+    private static void refreshNeeds(VillageData v, long day) {
+        Map<VillagerProfession, Integer> counts = v.getProfessionCounts();
+        int present = 0;
+        for (int c : counts.values()) if (c > 0) present++;
 
-            boolean dup = false;
-            for (TradeNeed s : selected) {
-                if (s.itemId.equals(itemId)) { dup = true; break; }
-            }
-            if (dup) continue;
+        v.getNeeds().removeIf(n -> n.expireDay >= 0 && day >= n.expireDay);
 
+        for (TradeNeed n : v.getNeeds()) {
+            VillagerProfession prof = BuiltInRegistries.VILLAGER_PROFESSION.get(n.professionId);
+            if (prof == null) continue;
             int villagers = counts.getOrDefault(prof, 0);
-            int target = good.baseAmount() * Math.max(1, villagers);
-            TradeNeed existing = v.findNeed(profId, itemId);
-            if (existing != null) {
-                existing.targetAmount = target;
-                selected.add(existing);
-            } else {
-                selected.add(new TradeNeed(profId, itemId, good.baseAmount(), good.emeraldPerItem(), target));
+            n.targetAmount = n.baseAmount * Math.max(1, villagers);
+        }
+
+        long activeCount = 0;
+        for (TradeNeed n : v.getNeeds()) if (n.expireDay < 0) activeCount++;
+
+        if (activeCount == 0) {
+            v.getNeeds().clear();
+            int targetNeeds = needCount(present);
+            int added = 0;
+            for (VillagerProfession prof : sortedPresent(counts)) {
+                if (added >= targetNeeds) break;
+                List<TradeGood> goods = VillageTrade.goods().getGoods(prof);
+                if (goods.isEmpty()) continue;
+                TradeGood good = goods.get(0);
+                ResourceLocation profId = BuiltInRegistries.VILLAGER_PROFESSION.getKey(prof);
+                ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(good.item());
+                if (profId == null || itemId == null) continue;
+                boolean dup = false;
+                for (TradeNeed s : v.getNeeds()) if (s.itemId.equals(itemId)) { dup = true; break; }
+                if (dup) continue;
+                int villagers = counts.getOrDefault(prof, 0);
+                v.getNeeds().add(new TradeNeed(profId, itemId, good.baseAmount(), good.emeraldPerItem(), good.baseAmount() * Math.max(1, villagers)));
+                added++;
+            }
+            v.nextChangeDay = day + randomDays();
+            return;
+        }
+
+        if (v.nextChangeDay < 0) v.nextChangeDay = day + randomDays();
+        if (day < v.nextChangeDay) return;
+
+        boolean changeAll = RNG.nextInt(100) < 10;
+        changeNeeds(v, counts, changeAll, day);
+        v.nextChangeDay = day + randomDays();
+    }
+
+    private static void changeNeeds(VillageData v, Map<VillagerProfession, Integer> counts, boolean changeAll, long day) {
+        List<ResourceLocation> used = new ArrayList<>();
+        for (TradeNeed n : v.getNeeds()) used.add(n.itemId);
+
+        List<Cand> candidates = new ArrayList<>();
+        for (VillagerProfession prof : sortedPresent(counts)) {
+            for (TradeGood g : VillageTrade.goods().getGoods(prof)) {
+                ResourceLocation iid = BuiltInRegistries.ITEM.getKey(g.item());
+                if (iid == null || used.contains(iid)) continue;
+                boolean dup = false;
+                for (Cand c : candidates) {
+                    if (iid.equals(BuiltInRegistries.ITEM.getKey(c.good().item()))) { dup = true; break; }
+                }
+                if (!dup) candidates.add(new Cand(prof, g));
             }
         }
-        v.setNeeds(selected);
+        if (candidates.isEmpty()) return;
+
+        List<TradeNeed> actives = new ArrayList<>();
+        for (TradeNeed n : v.getNeeds()) if (n.expireDay < 0) actives.add(n);
+        if (actives.isEmpty()) return;
+
+        List<TradeNeed> toChange = new ArrayList<>();
+        if (changeAll) toChange.addAll(actives);
+        else toChange.add(actives.get(RNG.nextInt(actives.size())));
+
+        for (TradeNeed old : toChange) {
+            if (candidates.isEmpty()) break;
+            Cand pick = candidates.remove(RNG.nextInt(candidates.size()));
+            ResourceLocation profId = BuiltInRegistries.VILLAGER_PROFESSION.getKey(pick.prof());
+            ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(pick.good().item());
+            if (profId == null || itemId == null) continue;
+            int villagers = counts.getOrDefault(pick.prof(), 0);
+            TradeNeed fresh = new TradeNeed(profId, itemId, pick.good().baseAmount(), pick.good().emeraldPerItem(), pick.good().baseAmount() * Math.max(1, villagers));
+            old.expireDay = day + 1;
+            v.getNeeds().add(fresh);
+        }
+    }
+
+    public static void forceChange(ServerLevel level, VillageData v, long day) {
+        changeNeeds(v, v.getProfessionCounts(), false, day);
+        v.nextChangeDay = day + randomDays();
+        VillageWorldData.get(level).setDirty();
     }
 
     public static void registerVillage(ServerLevel level, BlockPos center) {

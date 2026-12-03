@@ -12,8 +12,8 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Меню торгового реестра. Значения data-слотов пересчитываются из VillageData
- * перед каждой рассылкой клиенту, поэтому окно обновляется в реальном времени.
+ * Меню торгового реестра. Значения data-слотов можно пересчитать из VillageData
+ * в любой момент через refreshAndSync() — это и даёт обновление в реальном времени.
  */
 public class RegistryMenu extends AbstractContainerMenu {
     public static final int MAX_NEEDS = 4;
@@ -35,7 +35,7 @@ public class RegistryMenu extends AbstractContainerMenu {
         this(id, inv, new SimpleContainerData(DATA_SIZE), null, null);
     }
 
-    /** Серверное окно: данные пересчитываются из VillageData перед каждой рассылкой. */
+    /** Серверное окно: данные берутся из VillageData. */
     public RegistryMenu(int id, Inventory inv, VillageData village, ServerLevel level) {
         this(id, inv, new SimpleContainerData(DATA_SIZE), village, level);
         refreshData();
@@ -49,14 +49,10 @@ public class RegistryMenu extends AbstractContainerMenu {
         addDataSlots(data);
     }
 
-    /**
-     * Каждый тик сервер рассылает изменившиеся data-слоты клиенту.
-     * Пересчитываем их из VillageData — поэтому окно обновляется в реальном времени.
-     */
-    @Override
-    public void broadcastChanges() {
+    /** Пересчитать данные из деревни и сразу разослать изменившиеся слоты клиенту. */
+    public void refreshAndSync() {
         refreshData();
-        super.broadcastChanges();
+        broadcastChanges();
     }
 
     private void refreshData() {
@@ -90,6 +86,9 @@ public class RegistryMenu extends AbstractContainerMenu {
         data.set(PROSPERITY_INDEX + 1, lvl.ordinal());
         data.set(PROSPERITY_INDEX + 2, lvl.getNextThreshold());
     }
+
+    /** Есть ли у меню живые данные (серверная сторона). */
+    public boolean isLive() { return village != null && level != null; }
 
     @Override
     public boolean stillValid(Player player) { return true; }

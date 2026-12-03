@@ -12,6 +12,7 @@ public class TradeNeed {
     public int targetAmount;
     public int filledAmount;
     public double fractionalEmeralds;
+    public long expireDay = -1;
 
     public TradeNeed(ResourceLocation professionId, ResourceLocation itemId, int baseAmount, double emeraldPerItem, int targetAmount) {
         this.professionId = professionId;
@@ -45,6 +46,7 @@ public class TradeNeed {
         tag.putInt("target", targetAmount);
         tag.putInt("filled", filledAmount);
         tag.putDouble("fractional", fractionalEmeralds);
+        tag.putLong("expireDay", expireDay);
         return tag;
     }
 
@@ -57,6 +59,7 @@ public class TradeNeed {
                 tag.getInt("target"));
         n.filledAmount = tag.getInt("filled");
         n.fractionalEmeralds = tag.getDouble("fractional");
+        n.expireDay = tag.contains("expireDay") ? tag.getLong("expireDay") : -1;
         return n;
     }
 }
